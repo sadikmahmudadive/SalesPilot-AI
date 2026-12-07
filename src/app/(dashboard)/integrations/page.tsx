@@ -25,6 +25,7 @@ import { CourierCard } from "@/components/integrations/courier-card";
 import { CourierFormDialog } from "@/components/integrations/courier-form-dialog";
 import { VoiceCard } from "@/components/integrations/voice-card";
 import { VoiceFormDialog } from "@/components/integrations/voice-form-dialog";
+import { MessengerCard } from "@/components/integrations/messenger-card";
 import { WhatsAppCard } from "@/components/integrations/whatsapp-card";
 
 interface PlatformStatus {
@@ -302,7 +303,8 @@ export default function IntegrationsPage() {
                   No Payment Gateways Configured
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Add SSLCommerz, aamarPay, UddoktaPay or the test simulator to accept online card & mobile banking payments.
+                  Add SSLCommerz, aamarPay, UddoktaPay or the test simulator to accept online card &
+                  mobile banking payments.
                 </p>
               </div>
               <button
@@ -357,7 +359,8 @@ export default function IntegrationsPage() {
                   No Courier Partners Connected
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Connect Steadfast, Pathao, RedX or the mock courier to automatically book parcels and track shipment delivery status.
+                  Connect Steadfast, Pathao, RedX or the mock courier to automatically book parcels
+                  and track shipment delivery status.
                 </p>
               </div>
               <button
@@ -412,7 +415,8 @@ export default function IntegrationsPage() {
                   No Voice Providers Connected
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Connect Vapi Voice AI, Twilio Voice, or the Mock Voice simulator to run AI sales and order-confirmation calls.
+                  Connect Vapi Voice AI, Twilio Voice, or the Mock Voice simulator to run AI sales
+                  and order-confirmation calls.
                 </p>
               </div>
               <button
@@ -462,6 +466,7 @@ export default function IntegrationsPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <WhatsAppCard />
+              <MessengerCard />
               {[
                 {
                   name: "OpenAI AI Engine",
@@ -511,7 +516,6 @@ export default function IntegrationsPage() {
                   </div>
                   <p className="text-xs text-muted-foreground">{channel.description}</p>
                   <p className="text-[11px] text-muted-foreground/80">{channel.guide}</p>
-
                 </div>
               ))}
             </div>
@@ -522,7 +526,11 @@ export default function IntegrationsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               {[
                 { label: "WhatsApp Cloud Webhook", path: "/api/webhooks/whatsapp" },
-                { label: "Scheduled Sweep (Orders & Automations)", path: "/api/cron/orders/expire" },
+                { label: "Messenger Webhook (Page)", path: "/api/webhooks/messenger" },
+                {
+                  label: "Scheduled Sweep (Orders & Automations)",
+                  path: "/api/cron/orders/expire",
+                },
               ].map((ep) => (
                 <div
                   key={ep.path}
@@ -530,13 +538,17 @@ export default function IntegrationsPage() {
                 >
                   <div className="min-w-0">
                     <p className="font-medium text-foreground">{ep.label}</p>
-                    <p className="font-mono text-[11px] text-muted-foreground truncate">{ep.path}</p>
+                    <p className="font-mono text-[11px] text-muted-foreground truncate">
+                      {ep.path}
+                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       const fullUrl =
-                        typeof window !== "undefined" ? `${window.location.origin}${ep.path}` : ep.path;
+                        typeof window !== "undefined"
+                          ? `${window.location.origin}${ep.path}`
+                          : ep.path;
                       void navigator.clipboard.writeText(fullUrl);
                       toast.success("Endpoint URL copied");
                     }}
@@ -558,7 +570,8 @@ export default function IntegrationsPage() {
         <div>
           <p className="font-semibold text-foreground">Bank-Grade Credential Encryption</p>
           <p className="mt-0.5">
-            All API keys, store passwords and signature tokens are encrypted at rest with AES-256-GCM. Plaintext credentials are never stored or exposed in client responses.
+            All API keys, store passwords and signature tokens are encrypted at rest with
+            AES-256-GCM. Plaintext credentials are never stored or exposed in client responses.
           </p>
         </div>
       </div>
@@ -589,4 +602,3 @@ export default function IntegrationsPage() {
     </div>
   );
 }
-

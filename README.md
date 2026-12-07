@@ -12,6 +12,7 @@ Sub-projects 1 to 8 (foundation, core data, AI agents, WhatsApp & unified inbox,
 | 2   | Core data: CRM, products, inventory, Cloudinary uploads, overview KPIs     | implemented; UI not browser-verified |
 | 3   | AI agents: Phase 3a tool calling, bounded engine, test console              | implemented; UI not browser-verified |
 | 4   | WhatsApp and unified inbox                                                 | implemented; UI not browser-verified |
+| 4b  | Facebook Messenger channel ([setup](docs/setup/messenger.md))              | implemented; never run against real Meta |
 | 5   | Orders, payments, courier                                                  | 5a orders, 5b payments, 5c couriers implemented; UI not browser-verified |
 | 6   | Voice calls (Vapi, Twilio Voice, Mock)                                     | implemented; UI not browser-verified |
 | 7   | Follow-ups and automations (n8n)                                           | implemented; UI not browser-verified |

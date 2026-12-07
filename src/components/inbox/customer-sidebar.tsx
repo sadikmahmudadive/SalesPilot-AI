@@ -5,6 +5,7 @@ import { Copy, ExternalLink, Phone, ShoppingBag, User } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChannelBadge, StatusBadge } from "@/components/inbox/conversation-card";
+import { contactPhoneText } from "@/config/inbox-labels";
 import { OrderStatusBadge } from "@/components/orders/order-badges";
 import { Button } from "@/components/ui/button";
 import { useCustomerOrders } from "@/hooks/use-orders";
@@ -47,9 +48,7 @@ function CustomerOrders({ customerId }: { customerId: string }) {
                 className="block rounded-xl border border-border/60 bg-background p-2.5 space-y-1.5 hover:bg-accent/50 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-xs text-foreground">
-                    {order.orderNumber}
-                  </span>
+                  <span className="font-semibold text-xs text-foreground">{order.orderNumber}</span>
                   <OrderStatusBadge status={order.status} />
                 </div>
                 <div className="text-xs text-muted-foreground tabular-nums">
@@ -87,7 +86,7 @@ export function CustomerSidebar({ conversation }: { conversation: Conversation |
         <div className="space-y-1">
           <h3 className="text-sm font-semibold text-foreground">{conversation.contactName}</h3>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {conversation.contactPhoneE164}
+            {contactPhoneText(conversation)}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
@@ -105,27 +104,31 @@ export function CustomerSidebar({ conversation }: { conversation: Conversation |
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-background px-3 py-2">
           <div className="flex items-center gap-2 min-w-0 text-foreground">
             <Phone className="size-3.5 text-muted-foreground shrink-0" />
-            <span className="truncate tabular-nums">{conversation.contactPhoneE164}</span>
+            <span className="truncate tabular-nums">{contactPhoneText(conversation)}</span>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyPhone}
-            aria-label="Copy phone number"
-            className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-          >
-            <Copy className="size-3.5" />
-          </button>
+          {conversation.contactPhoneE164 ? (
+            <button
+              type="button"
+              onClick={handleCopyPhone}
+              aria-label="Copy phone number"
+              className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+            >
+              <Copy className="size-3.5" />
+            </button>
+          ) : null}
         </div>
 
-        <a
-          href={`https://wa.me/${conversation.contactPhoneE164.replace(/\D/g, "")}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
-        >
-          Open in WhatsApp Web
-          <ExternalLink className="size-3" />
-        </a>
+        {conversation.channel === "whatsapp" && conversation.contactPhoneE164 ? (
+          <a
+            href={`https://wa.me/${conversation.contactPhoneE164.replace(/\D/g, "")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+          >
+            Open in WhatsApp Web
+            <ExternalLink className="size-3" />
+          </a>
+        ) : null}
       </div>
 
       {/* Orders of the linked customer */}

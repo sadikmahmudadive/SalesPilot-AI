@@ -151,6 +151,11 @@ Plan: `docs/superpowers/plans/2026-11-13-voice-calls.md`.
 - [x] 89. Analytics aggregation service (`getAnalyticsReport`) and API routes (`/api/analytics`, `/api/integrations/status`, `/api/audit-logs`): `src/services/analytics/analytics.test.ts`, `src/services/analytics/analytics.int.test.ts`, `src/app/api/analytics/analytics-routes.int.test.ts`
 - [~] 90. Analytics console (`/analytics`), Platform & Webhooks tab (`/integrations`), and Settings Audit Log tab (`/settings`): `src/components/analytics/analytics-console.tsx`, `src/components/settings/audit-log-viewer.tsx`; UI not seen in a real browser
 
+### Facebook Messenger channel (2026-12-07, spec `docs/superpowers/specs/2026-12-07-messenger-channel-design.md`)
+
+- [x] 91. Messenger client, Page connection (sealed token, Page lock, subscribe), webhook route and processor, inbox replies, phone binding through `save_customer_info`: `src/lib/messenger/client.test.ts`, `src/app/api/webhooks/messenger/route.test.ts`, `src/services/messenger/connections.int.test.ts`, `src/services/inbox/messenger-webhook-handler.int.test.ts`, `src/services/inbox/inbox.int.test.ts`, `src/services/agents/prompt.test.ts`
+- [~] 92. Integrations Messenger card and agent channel toggles (WhatsApp, Messenger, Voice): seen in the browser against the emulators (card renders, error shown; Messenger channel ticks); never connected to a real Page, no real Messenger message sent or received. See [setup/messenger.md](setup/messenger.md).
+
 ## Unverified
 
 These have not been done or observed. Do not assume they work.

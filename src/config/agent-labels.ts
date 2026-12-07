@@ -94,6 +94,7 @@ export const TOOL_LABELS: Readonly<Record<ToolName, { name: string; description:
 export const AGENT_CHANNEL_LABELS: Readonly<Record<AgentChannel, string>> = {
   test: "Test console",
   whatsapp: "WhatsApp",
+  messenger: "Messenger",
   voice: "Voice",
 };
 

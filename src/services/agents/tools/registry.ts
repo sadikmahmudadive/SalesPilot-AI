@@ -14,7 +14,7 @@
  *
  * WRITES. The write tools (save_customer_info, escalate_to_human, create_draft_order,
  * update_draft_order, confirm_order) decide dry-run vs live from `ctx.channel` alone: `test`
- * never writes, `whatsapp` / `voice` do.
+ * never writes, `whatsapp` / `messenger` / `voice` do.
  */
 import "server-only";
 

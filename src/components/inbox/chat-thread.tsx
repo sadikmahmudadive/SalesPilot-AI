@@ -24,7 +24,7 @@ import { ChannelBadge, StatusBadge } from "@/components/inbox/conversation-card"
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { QUICK_REPLY_TEMPLATES, formatMessageDayGroup } from "@/config/inbox-labels";
+import { NO_PHONE_YET, QUICK_REPLY_TEMPLATES, formatMessageDayGroup } from "@/config/inbox-labels";
 import { initialsFor } from "@/lib/initials";
 import type { Conversation, InboxMessage } from "@/schemas/inbox";
 
@@ -99,7 +99,8 @@ export function ChatThread({
         </div>
         <h3 className="text-sm font-semibold text-foreground">Select a conversation</h3>
         <p className="text-xs text-muted-foreground max-w-sm mt-1">
-          Choose a thread from the left panel to review chat history, monitor AI replies, or take over manually.
+          Choose a thread from the left panel to review chat history, monitor AI replies, or take
+          over manually.
         </p>
       </div>
     );
@@ -138,15 +139,19 @@ export function ChatThread({
               <StatusBadge status={conversation.status} />
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
-              <button
-                type="button"
-                onClick={() => handleCopyPhone(conversation.contactPhoneE164)}
-                className="inline-flex items-center gap-1 hover:text-foreground transition-colors tabular-nums cursor-pointer"
-                title="Copy phone number"
-              >
-                <span>{conversation.contactPhoneE164}</span>
-                <Copy className="size-3" />
-              </button>
+              {conversation.contactPhoneE164 ? (
+                <button
+                  type="button"
+                  onClick={() => handleCopyPhone(conversation.contactPhoneE164)}
+                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors tabular-nums cursor-pointer"
+                  title="Copy phone number"
+                >
+                  <span>{conversation.contactPhoneE164}</span>
+                  <Copy className="size-3" />
+                </button>
+              ) : (
+                <span>{NO_PHONE_YET}</span>
+              )}
               <span aria-hidden="true">·</span>
               <ChannelBadge channel={conversation.channel} />
             </div>
@@ -338,7 +343,9 @@ export function ChatThread({
         {isAiActive ? (
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/25 text-violet-700 dark:text-violet-300 text-xs">
             <AlertCircle className="size-4 shrink-0" />
-            <span>AI is currently active on this thread. Sending a reply switches control to staff.</span>
+            <span>
+              AI is currently active on this thread. Sending a reply switches control to staff.
+            </span>
           </div>
         ) : null}
 

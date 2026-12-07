@@ -6,7 +6,9 @@ import {
   CONVERSATION_CHANNEL_LABELS,
   CONVERSATION_STATUS_LABELS,
   INBOX_FILTER_TABS,
+  NO_PHONE_YET,
   QUICK_REPLY_TEMPLATES,
+  contactPhoneText,
   formatMessageDayGroup,
   formatRelativeActivity,
 } from "./inbox-labels";
@@ -40,5 +42,12 @@ describe("inbox-labels", () => {
     expect(formatMessageDayGroup("2026-11-13T06:00:00Z", now)).toBe("Today");
     expect(formatMessageDayGroup("2026-11-12T06:00:00Z", now)).toBe("Yesterday");
     expect(formatMessageDayGroup("2026-11-01T06:00:00Z", now)).toContain("Nov");
+  });
+});
+
+describe("contactPhoneText", () => {
+  it("shows the phone, or a placeholder for a Messenger conversation without one", () => {
+    expect(contactPhoneText({ contactPhoneE164: "+8801712345678" })).toBe("+8801712345678");
+    expect(contactPhoneText({ contactPhoneE164: "" })).toBe(NO_PHONE_YET);
   });
 });

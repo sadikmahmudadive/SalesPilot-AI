@@ -4,6 +4,7 @@ import { CheckCircle2, MessageSquare, Phone, Sparkles, User } from "lucide-react
 
 import { Badge } from "@/components/ui/badge";
 import {
+  contactPhoneText,
   conversationChannelLabel,
   conversationStatusLabel,
   formatRelativeActivity,
@@ -12,14 +13,10 @@ import { initialsFor } from "@/lib/initials";
 import type { Conversation, ConversationChannel, ConversationStatus } from "@/schemas/inbox";
 
 const STATUS_STYLE: Readonly<Record<ConversationStatus, string>> = {
-  ai_handling:
-    "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
-  needs_reply:
-    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  human_handling:
-    "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  resolved:
-    "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  ai_handling: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+  needs_reply: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  human_handling: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+  resolved: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
 };
 
 const CHANNEL_DOT: Readonly<Record<ConversationChannel, string>> = {
@@ -62,8 +59,7 @@ export function ChannelBadge({ channel }: { channel: ConversationChannel }) {
 function previewPrefix(conv: Conversation): string {
   const last = conv.lastMessage;
   if (!last) return "No messages yet";
-  const prefix =
-    last.sender === "agent" ? "AI: " : last.sender === "user" ? "You: " : "";
+  const prefix = last.sender === "agent" ? "AI: " : last.sender === "user" ? "You: " : "";
   return `${prefix}${last.text}`;
 }
 
@@ -118,7 +114,7 @@ export function ConversationCard({
             </h4>
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5 tabular-nums">
               <Phone className="size-3 shrink-0" />
-              <span className="truncate">{conversation.contactPhoneE164}</span>
+              <span className="truncate">{contactPhoneText(conversation)}</span>
             </div>
           </div>
         </div>

@@ -12,11 +12,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  AGENT_LANGUAGE_OPTIONS,
-  AGENT_ROLE_OPTIONS,
-} from "@/config/agent-labels";
-import type { AgentLanguage, AgentRole, AgentStatus, ResponseStyle } from "@/schemas/agent";
+import { AGENT_LANGUAGE_OPTIONS, AGENT_ROLE_OPTIONS } from "@/config/agent-labels";
+import type {
+  AgentChannel,
+  AgentLanguage,
+  AgentRole,
+  AgentStatus,
+  ResponseStyle,
+} from "@/schemas/agent";
+
+/** Live channels an agent can opt in to (the test console is always on). */
+const LIVE_CHANNEL_OPTIONS: ReadonlyArray<{ channel: AgentChannel; label: string }> = [
+  { channel: "whatsapp", label: "WhatsApp" },
+  { channel: "messenger", label: "Facebook Messenger" },
+  { channel: "voice", label: "Voice calls" },
+];
 
 interface AgentFormSectionsProps {
   values: AgentFormValues;
@@ -62,10 +72,7 @@ export function AgentFormSections({
   return (
     <div className="space-y-6">
       {/* 1. Basics */}
-      <SectionCard
-        title="Basics"
-        description="Name, role and status for this AI agent."
-      >
+      <SectionCard title="Basics" description="Name, role and status for this AI agent.">
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="agent-name">Name</Label>
@@ -104,9 +111,7 @@ export function AgentFormSections({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="agent-desc">Description</Label>
-              <span className="text-xs text-muted-foreground">
-                {values.description.length}/500
-              </span>
+              <span className="text-xs text-muted-foreground">{values.description.length}/500</span>
             </div>
             <Textarea
               id="agent-desc"
@@ -221,9 +226,7 @@ export function AgentFormSections({
               <label
                 key={opt.value}
                 className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                  isChecked
-                    ? "border-primary/50 bg-primary/5 font-medium"
-                    : "border-border"
+                  isChecked ? "border-primary/50 bg-primary/5 font-medium" : "border-border"
                 } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
               >
                 <input
@@ -261,18 +264,13 @@ export function AgentFormSections({
           mode={values.productAccessMode}
           categoryIds={values.productAccessCategoryIds}
           onModeChange={(mode) => onChange({ productAccessMode: mode })}
-          onCategoryIdsChange={(categoryIds) =>
-            onChange({ productAccessCategoryIds: categoryIds })
-          }
+          onCategoryIdsChange={(categoryIds) => onChange({ productAccessCategoryIds: categoryIds })}
           disabled={disabled}
         />
       </SectionCard>
 
       {/* 7. Channels */}
-      <SectionCard
-        title="Channels"
-        description="Communication channels where this agent operates."
-      >
+      <SectionCard title="Channels" description="Communication channels where this agent operates.">
         <div className="space-y-3">
           <label className="flex items-center gap-3 text-sm">
             <input
@@ -287,38 +285,27 @@ export function AgentFormSections({
             </Badge>
           </label>
 
-          <label className="flex items-center gap-3 text-sm opacity-60">
-            <input
-              type="checkbox"
-              disabled
-              className="h-4 w-4 rounded border-gray-300"
-            />
-            <span>WhatsApp Business</span>
-            <Badge variant="outline" className="text-xs">
-              Phase 4
-            </Badge>
-          </label>
-
-          <label className="flex items-center gap-3 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={values.channels.includes("voice")}
-              disabled={disabled}
-              onChange={(e) => {
-                const hasVoice = values.channels.includes("voice");
-                if (e.target.checked && !hasVoice) {
-                  onChange({ channels: [...values.channels, "voice"] });
-                } else if (!e.target.checked && hasVoice) {
-                  onChange({ channels: values.channels.filter((c) => c !== "voice") });
-                }
-              }}
-              className="h-4 w-4 rounded border-gray-300 text-primary"
-            />
-            <span className="font-medium">Voice Calls</span>
-            <Badge variant="secondary" className="text-xs">
-              Active
-            </Badge>
-          </label>
+          {LIVE_CHANNEL_OPTIONS.map(({ channel, label }) => {
+            const on = values.channels.includes(channel);
+            return (
+              <label key={channel} className="flex items-center gap-3 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={disabled}
+                  onChange={(e) => {
+                    if (e.target.checked && !on) {
+                      onChange({ channels: [...values.channels, channel] });
+                    } else if (!e.target.checked && on) {
+                      onChange({ channels: values.channels.filter((c) => c !== channel) });
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-gray-300 text-primary"
+                />
+                <span className="font-medium">{label}</span>
+              </label>
+            );
+          })}
         </div>
       </SectionCard>
 
@@ -359,9 +346,7 @@ export function AgentFormSections({
           </label>
 
           <div className="space-y-2">
-            <Label htmlFor="escalation-turns">
-              Max turns before handover (optional, 1–50)
-            </Label>
+            <Label htmlFor="escalation-turns">Max turns before handover (optional, 1–50)</Label>
             <Input
               id="escalation-turns"
               type="number"
@@ -417,9 +402,7 @@ export function AgentFormSections({
                 min={1}
                 max={100}
                 value={values.limitsMaxTurnsPerSession}
-                onChange={(e) =>
-                  onChange({ limitsMaxTurnsPerSession: Number(e.target.value) })
-                }
+                onChange={(e) => onChange({ limitsMaxTurnsPerSession: Number(e.target.value) })}
                 disabled={disabled}
               />
             </div>
@@ -432,9 +415,7 @@ export function AgentFormSections({
                 min={1}
                 max={6}
                 value={values.limitsMaxToolCallsPerTurn}
-                onChange={(e) =>
-                  onChange({ limitsMaxToolCallsPerTurn: Number(e.target.value) })
-                }
+                onChange={(e) => onChange({ limitsMaxToolCallsPerTurn: Number(e.target.value) })}
                 disabled={disabled}
               />
             </div>
@@ -447,9 +428,7 @@ export function AgentFormSections({
                 min={100}
                 max={2000}
                 value={values.limitsMaxOutputTokens}
-                onChange={(e) =>
-                  onChange({ limitsMaxOutputTokens: Number(e.target.value) })
-                }
+                onChange={(e) => onChange({ limitsMaxOutputTokens: Number(e.target.value) })}
                 disabled={disabled}
               />
             </div>

@@ -90,3 +90,10 @@ export function formatMessageDayGroup(isoString: string, nowMs: number = Date.no
     timeZone: "Asia/Dhaka",
   });
 }
+
+/** Shown where a phone goes when a Messenger conversation has none bound yet. */
+export const NO_PHONE_YET = "No phone yet";
+
+/** The conversation's phone for display, or `NO_PHONE_YET`. */
+export const contactPhoneText = (conv: { contactPhoneE164: string }): string =>
+  conv.contactPhoneE164 || NO_PHONE_YET;

@@ -12,6 +12,7 @@ import {
   listMessages,
   sendHumanMessage,
   WHATSAPP_NOT_CONNECTED_MESSAGE,
+  MESSENGER_NOT_CONNECTED_MESSAGE,
   updateConversation,
 } from "./inbox";
 
@@ -294,5 +295,50 @@ describe("Inbox Service", () => {
 
     expect(updated.status).toBe("resolved");
     expect(updated.assignedUserId).toBe("usr_agent_2");
+  });
+
+  it("sendHumanMessage replies on Messenger to the conversation's PSID, and refuses without a Page", async () => {
+    const conv = await conversationRepo.create(ORG, {
+      channel: "messenger",
+      contactPhoneE164: "",
+      contactExternalId: "70000000001234",
+      messengerPageId: "5550001112223",
+      contactName: "Nusrat",
+      customerId: null,
+      assignedAgentId: null,
+      assignedUserId: null,
+      status: "needs_reply",
+      unreadCount: 1,
+      lastMessage: null,
+      lastActivityAt: "2026-12-07T01:00:00.000Z",
+      searchLower: "nusrat",
+    });
+    const sent: Array<[string, string]> = [];
+    const messengerClient = {
+      sendTextMessage: async (to: string, text: string) => {
+        sent.push([to, text]);
+        return { messageId: "m_sent_1" };
+      },
+      markSeen: async () => true,
+      getSenderName: async () => null,
+    };
+
+    const msg = await sendHumanMessage(
+      { organizationId: ORG, uid: UID, name: "Staff" },
+      conv.id,
+      { text: "Hello from the shop" },
+      { messengerClient },
+    );
+    expect(sent).toEqual([["70000000001234", "Hello from the shop"]]);
+    expect(msg.externalId).toBe("m_sent_1");
+
+    // No Page connected for this workspace: refused, nothing stored.
+    const err = await sendHumanMessage({ organizationId: ORG, uid: UID }, conv.id, {
+      text: "second",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ConflictError);
+    expect((err as Error).message).toBe(MESSENGER_NOT_CONNECTED_MESSAGE);
+    const messages = await listMessages({ organizationId: ORG, uid: UID }, conv.id);
+    expect(messages.items).toHaveLength(1);
   });
 });

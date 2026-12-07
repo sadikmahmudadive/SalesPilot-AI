@@ -42,6 +42,13 @@ export interface ToolContext {
    * (`failed`) when it is absent. Never called on the test channel.
    */
   escalateSession?: (sessionId: string, reason: string) => Promise<void>;
+  /**
+   * MESSENGER ONLY, and only while the conversation has no phone (set by the engine from the
+   * channel layer). Binds a phone that `save_customer_info` just created a customer for to the
+   * conversation; afterwards `contactPhoneE164` is that phone and this is removed. Absent
+   * everywhere else, so no other channel can change its contact.
+   */
+  bindContact?: (phoneE164: string, customerId: string) => Promise<void>;
 }
 
 /**
@@ -50,6 +57,7 @@ export interface ToolContext {
  */
 export const LIVE_CHANNELS: ReadonlySet<AgentChannel> = new Set<AgentChannel>([
   "whatsapp",
+  "messenger",
   "voice",
 ]);
 
