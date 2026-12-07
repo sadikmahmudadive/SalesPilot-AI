@@ -326,3 +326,26 @@ describe("isEmulator", () => {
     expect(isEmulator()).toBe(false);
   });
 });
+
+describe("mockIntegrationsAllowed", () => {
+  it("is on outside production, and in production only with ENABLE_MOCK_INTEGRATIONS=true", async () => {
+    const { mockIntegrationsAllowed, __resetEnvCacheForTests } = await import("./env");
+    vi.stubEnv("NODE_ENV", "development");
+    __resetEnvCacheForTests();
+    expect(mockIntegrationsAllowed()).toBe(true);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ENABLE_MOCK_INTEGRATIONS", "");
+    vi.stubEnv("FIRESTORE_EMULATOR_HOST", "");
+    vi.stubEnv("FIREBASE_AUTH_EMULATOR_HOST", "");
+    vi.stubEnv("FIREBASE_PROJECT_ID", "p");
+    vi.stubEnv("FIREBASE_CLIENT_EMAIL", "a@p.iam.gserviceaccount.com");
+    vi.stubEnv("FIREBASE_PRIVATE_KEY", "-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----");
+    __resetEnvCacheForTests();
+    expect(mockIntegrationsAllowed()).toBe(false);
+    vi.stubEnv("ENABLE_MOCK_INTEGRATIONS", "true");
+    __resetEnvCacheForTests();
+    expect(mockIntegrationsAllowed()).toBe(true);
+    vi.unstubAllEnvs();
+    __resetEnvCacheForTests();
+  });
+});

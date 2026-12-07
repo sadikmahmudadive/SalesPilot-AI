@@ -11,6 +11,8 @@ import { logger } from "@/lib/logger";
 import { processMessengerWebhook } from "@/services/inbox/messenger-webhook-handler";
 
 export const dynamic = "force-dynamic";
+/** The AI reply runs inside the webhook call; Meta redeliveries are de-duplicated. */
+export const maxDuration = 60;
 
 export async function GET(req: Request): Promise<Response> {
   const url = new URL(req.url);

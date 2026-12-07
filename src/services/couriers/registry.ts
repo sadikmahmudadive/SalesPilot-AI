@@ -1,3 +1,5 @@
+import { mockIntegrationsAllowed } from "@/config/env";
+import { IntegrationNotConfiguredError } from "@/lib/errors";
 import type { CourierProvider } from "@/schemas/courier";
 
 import { mockCourierAdapter } from "./adapters/mock";
@@ -18,6 +20,9 @@ export function registerCourierAdapter(adapter: CourierAdapter): void {
 }
 
 export function getCourierAdapter(provider: CourierProvider): CourierAdapter {
+  if (provider === "mock" && !mockIntegrationsAllowed()) {
+    throw new IntegrationNotConfiguredError("mock courier");
+  }
   const adapter = registry.get(provider);
   if (!adapter) {
     throw new Error(`Unsupported courier provider: ${provider}`);

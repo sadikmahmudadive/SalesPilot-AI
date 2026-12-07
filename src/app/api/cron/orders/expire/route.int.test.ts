@@ -84,7 +84,15 @@ describe("GET /api/cron/orders/expire", () => {
   it("right secret -> 200 with the sweep counts, uncacheable", async () => {
     const res = await call({ authorization: `Bearer ${SECRET}` });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(sweep.result);
+    expect(await res.json()).toEqual({
+      ...sweep.result,
+      automations: {
+        evaluated: expect.any(Number),
+        succeeded: expect.any(Number),
+        skipped: expect.any(Number),
+        failed: expect.any(Number),
+      },
+    });
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(sweep.calls).toBe(1);
   });

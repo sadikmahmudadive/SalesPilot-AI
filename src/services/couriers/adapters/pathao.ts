@@ -12,6 +12,7 @@ import type {
   ParcelInput,
   ParcelResult,
 } from "../types";
+import { safeEqual } from "@/lib/security/safe-equal";
 
 interface PathaoCredentials {
   clientId: string;
@@ -297,16 +298,16 @@ export class PathaoAdapter implements CourierAdapter {
     rawBody: string,
     secret?: string,
   ): boolean {
-    if (!secret) return true;
+    // No configured secret: rejected (a webhook must never be accepted unauthenticated).
+    if (!secret) return false;
 
     const signature = headers["x-pathao-signature"] || headers["x-signature"];
     if (signature) {
       const hmac = createHmac("sha256", secret).update(rawBody).digest("hex");
-      return hmac.toLowerCase() === signature.trim().toLowerCase();
+      return safeEqual(signature.trim().toLowerCase(), hmac.toLowerCase());
     }
 
-    const headerSecret = headers["x-webhook-secret"];
-    return headerSecret === secret;
+    return safeEqual(headers["x-webhook-secret"], secret);
   }
 
   parseWebhook(body: unknown): CourierStatusEvent[] {

@@ -70,7 +70,7 @@ describe("MockCourierAdapter", () => {
     expect(
       adapter.verifyWebhook({ "x-mock-secret": "wrong" }, "{}", "secret123"),
     ).toBe(false);
-    expect(adapter.verifyWebhook({}, "{}", undefined)).toBe(true);
+    expect(adapter.verifyWebhook({}, "{}", undefined)).toBe(false);
   });
 
   it("parses webhook payload into CourierStatusEvents", () => {

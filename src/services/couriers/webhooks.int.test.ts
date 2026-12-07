@@ -222,6 +222,7 @@ describe("Courier webhooks service", () => {
       enabled: true,
       isDefault: true,
       credentials: { v: 1, iv: "iv", tag: "tag", data: "data" },
+      webhookSecret: sealSecret("secret_key_123", TEST_KEY),
       publicConfig: {},
     });
 
@@ -236,7 +237,7 @@ describe("Courier webhooks service", () => {
     // Apply newer status first
     const reqNewer = new Request(`http://localhost/api/webhooks/couriers/mock/${account.id}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-mock-secret": "secret_key_123" },
       body: JSON.stringify({
         invoice: order.orderNumber,
         consignmentId: booked.shipment?.consignmentId,
@@ -249,7 +250,7 @@ describe("Courier webhooks service", () => {
     // Receive older status late
     const reqOlder = new Request(`http://localhost/api/webhooks/couriers/mock/${account.id}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-mock-secret": "secret_key_123" },
       body: JSON.stringify({
         invoice: order.orderNumber,
         consignmentId: booked.shipment?.consignmentId,
@@ -262,5 +263,32 @@ describe("Courier webhooks service", () => {
     const currentOrder = (await orderRepo.get(ctx.organizationId, order.id))!;
     // Status must remain delivered, not reverted to in_transit
     expect(currentOrder.shipment?.status).toBe("delivered");
+  });
+
+  it("rejects every webhook for an account without a secret", async () => {
+    const ctx = newCtx();
+    const { order } = await seedConfirmedOrder(ctx);
+    const account = await createCourierAccount({
+      organizationId: ctx.organizationId,
+      provider: "mock",
+      label: "Mock Courier",
+      mode: "mock",
+      enabled: true,
+      isDefault: true,
+      credentials: { v: 1, iv: "iv", tag: "tag", data: "data" },
+      publicConfig: {},
+    });
+    const res = await handleCourierWebhook(
+      "mock",
+      account.id,
+      new Request(`http://localhost/api/webhooks/couriers/mock/${account.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-mock-secret": "anything" },
+        body: JSON.stringify({ invoice: order.orderNumber, status: "delivered" }),
+      }),
+    );
+    expect(res.status).toBe(401);
+    const after = (await orderRepo.get(ctx.organizationId, order.id))!;
+    expect(after.status).not.toBe("delivered");
   });
 });

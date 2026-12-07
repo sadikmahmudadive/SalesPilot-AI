@@ -49,6 +49,9 @@ export const GET = withApi(
     const snap = await adminDb()
       .collection("auditLogs")
       .where("organizationId", "==", organizationId)
+      // Newest first, limited in the query: the log grows forever (index: organizationId, createdAt desc).
+      .orderBy("createdAt", "desc")
+      .limit(limit)
       .get();
 
     const rows = snap.docs

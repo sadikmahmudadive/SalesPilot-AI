@@ -45,7 +45,7 @@ Add these in Project Settings > Environment Variables, choosing the environments
 | `CLOUDINARY_CLOUD_NAME`                                                                                                                                       | optional (uploads)           | secret          | Cloudinary console                                                             |
 | `CLOUDINARY_API_KEY`                                                                                                                                          | optional (uploads)           | secret          | Cloudinary console                                                             |
 | `CLOUDINARY_API_SECRET`                                                                                                                                       | optional (uploads)           | secret          | Cloudinary console                                                             |
-| `ENCRYPTION_KEY`                                                                                                                                              | optional now                 | secret          | Reserved for storing integration credentials; generate 32 random bytes, base64 |
+| `ENCRYPTION_KEY`                                                                                                                                              | required                     | secret          | Seals every stored integration credential (WhatsApp, Messenger, gateways, couriers, voice); 32 random bytes, base64. Never change it once set |
 | `CRON_SECRET`                                                                                                                                                 | required for the order sweep | secret          | Authorises the cron route (section 6); `openssl rand -base64 32`               |
 | `OPENAI_API_KEY`, `OPENAI_CHAT_MODEL`, `OPENAI_REALTIME_MODEL`                                                                                                | optional                     | secret          | Not used yet (sub-project 3)                                                   |
 | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `META_GRAPH_API_VERSION` | optional                     | secret          | Not used yet (sub-project 4)                                                   |
@@ -68,6 +68,11 @@ The private key is multi-line. Paste it as one line with the line breaks written
 ```
 
 The app replaces each `\n` sequence with a real line break when it reads the variable. If Vercel stores the value with real line breaks instead, that also works; what breaks is losing the line breaks altogether. If the Admin SDK reports an invalid PEM or credential error on the first request, this is the first thing to check. Do not wrap the value in quotes in the Vercel field unless you see that the quotes are not being stripped, and never paste the key into chat or an issue.
+
+### Mock providers are off in production
+
+The mock payment gateway, courier and voice providers refuse to run in a production build. Only set
+`ENABLE_MOCK_INTEGRATIONS=true` on a staging deployment that should keep them; never on the live site.
 
 ## 4. Preview versus production
 

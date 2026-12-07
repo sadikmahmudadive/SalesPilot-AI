@@ -220,12 +220,14 @@ export async function handleInboundAutomationWebhook(
     throw new NotFoundError("Inbound automation webhook not found or disabled");
   }
 
-  if (rule.webhookSecret) {
-    const expectedSecret = unsealSecret(rule.webhookSecret);
-    const provided = req.headers["x-automation-secret"] ?? req.headers["x-n8n-secret"];
-    if (!verifySecretHeader(provided, expectedSecret)) {
-      throw new ForbiddenError("Invalid automation webhook secret");
-    }
+  // A rule without a secret cannot be triggered from outside: the rule id alone is not a credential.
+  if (!rule.webhookSecret) {
+    throw new ForbiddenError("This automation webhook has no secret. Set one on the rule first.");
+  }
+  const expectedSecret = unsealSecret(rule.webhookSecret);
+  const provided = req.headers["x-automation-secret"] ?? req.headers["x-n8n-secret"];
+  if (!verifySecretHeader(provided, expectedSecret)) {
+    throw new ForbiddenError("Invalid automation webhook secret");
   }
 
   const parsed = triggerAutomationInputSchema.safeParse(req.body ?? {});

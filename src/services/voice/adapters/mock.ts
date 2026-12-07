@@ -35,7 +35,8 @@ export class MockVoiceAdapter implements VoiceProviderAdapter {
   }
 
   async verifyWebhook(account: VoiceAccount, req: VoiceWebhookRequest): Promise<boolean> {
-    if (!account.webhookSecret) return true;
+    // No configured secret: rejected (a webhook must never be accepted unauthenticated).
+    if (!account.webhookSecret) return false;
     const expected = unsealSecret(account.webhookSecret);
     const provided = req.headers["x-voice-secret"] ?? "";
     const a = Buffer.from(expected, "utf8");

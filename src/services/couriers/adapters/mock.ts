@@ -1,6 +1,7 @@
 import type { CourierAccount, CourierLocation } from "@/schemas/courier";
 import { mapMockStatus } from "../status-map";
 import type { CourierAdapter, CourierStatusEvent, ParcelInput, ParcelResult } from "../types";
+import { safeEqual } from "@/lib/security/safe-equal";
 
 export class MockCourierAdapter implements CourierAdapter {
   readonly id = "mock" as const;
@@ -96,9 +97,9 @@ export class MockCourierAdapter implements CourierAdapter {
     secret?: string,
   ): boolean {
     void _rawBody;
-    if (!secret) return true;
-    const headerSecret = headers["x-mock-secret"] || headers["x-webhook-secret"];
-    return headerSecret === secret;
+    // No configured secret: rejected (a webhook must never be accepted unauthenticated).
+    if (!secret) return false;
+    return safeEqual(headers["x-mock-secret"] || headers["x-webhook-secret"], secret);
   }
 
   parseWebhook(body: unknown): CourierStatusEvent[] {

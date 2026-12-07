@@ -183,6 +183,27 @@ describe("automations engine & sweep (integration)", () => {
     expect(updatedCust?.tags).toContain("n8n-vip");
     expect(updatedCust?.segment).toBe("repeat_customer");
 
+    // A rule without a secret can never be triggered from outside.
+    const openRule = await createAutomationRule({
+      organizationId: orgId,
+      name: "No secret",
+      enabled: true,
+      trigger: "inbound_webhook",
+      triggerConfig: {},
+      action: "update_customer",
+      actionConfig: { addTags: ["should-not-apply"] },
+      createdBy: "u_owner",
+    });
+    await expect(
+      handleInboundAutomationWebhook(openRule.id, {
+        headers: {},
+        body: { customerId: optedInCustomer.id },
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await customerRepo.get(orgId, optedInCustomer.id))?.tags).not.toContain(
+      "should-not-apply",
+    );
+
     const runs = await listAutomationRuns(orgId);
     expect(runs).toHaveLength(3);
   });

@@ -7,7 +7,8 @@
  *   2. `CRON_SECRET` unset -> 503 NOT_CONFIGURED;
  *   3. the header must equal `Bearer ${CRON_SECRET}` (constant-time compare of SHA-256 digests,
  *      so neither the content nor the length of the secret leaks) -> else 401;
- *   4. 200 with the `SweepResult` counts.
+ *   4. runs the order sweep, then the automation sweep (`sweepAutomations`); 35 s + 15 s budgets stay under `maxDuration`;
+ *   5. 200 with the order `SweepResult` counts plus `automations` (its counts, or an error marker).
  * Every response is `Cache-Control: no-store`. The header and secret are never logged.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -17,10 +18,11 @@ import { clientIp } from "@/lib/api/client-ip";
 import { newRequestId, toErrorResponse } from "@/lib/api/respond";
 import { UnauthenticatedError } from "@/lib/errors";
 import { assertRateLimit } from "@/lib/security/rate-limit";
+import { sweepAutomations } from "@/services/automations/sweep";
 import { sweepOrders } from "@/services/orders/sweep";
 
 export const dynamic = "force-dynamic";
-/** Above the sweep's 45 s budget, so a run always returns its counts. */
+/** Above the two sweeps' budgets (35 s + 15 s), so a run always returns its counts. */
 export const maxDuration = 60;
 
 const RATE_LIMIT = { limit: 30, windowSec: 60 } as const;
@@ -55,7 +57,15 @@ export async function GET(req: Request): Promise<Response> {
       throw new UnauthenticatedError("Invalid cron credentials");
     }
 
-    return noStore(Response.json(await sweepOrders()));
+    // Orders first (stock holds), then the scheduled automation rules with the time left.
+    const orders = await sweepOrders(new Date(), { budgetMs: 35_000 });
+    let automations: Awaited<ReturnType<typeof sweepAutomations>> | { error: string };
+    try {
+      automations = await sweepAutomations(new Date(), Date.now() + 15_000);
+    } catch {
+      automations = { error: "automation sweep failed" };
+    }
+    return noStore(Response.json({ ...orders, automations }));
   } catch (err) {
     return noStore(toErrorResponse(err, requestId));
   }

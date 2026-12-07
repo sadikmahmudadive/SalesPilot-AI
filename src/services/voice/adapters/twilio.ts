@@ -174,7 +174,8 @@ export class TwilioVoiceAdapter implements VoiceProviderAdapter {
       return a.length === b.length && timingSafeEqual(a, b);
     }
 
-    return true;
+    // Neither a Twilio signature nor a configured secret: rejected.
+    return false;
   }
 
   parseWebhook(req: VoiceWebhookRequest): VoiceWebhookEvent | null {

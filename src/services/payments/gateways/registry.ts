@@ -1,3 +1,5 @@
+import { mockIntegrationsAllowed } from "@/config/env";
+import { IntegrationNotConfiguredError } from "@/lib/errors";
 import type { GatewayProvider } from "@/schemas/integration";
 
 import { aamarPayGateway } from "./aamarpay";
@@ -18,6 +20,9 @@ export function registerPaymentGateway(gateway: PaymentGateway): void {
 }
 
 export function getPaymentGateway(provider: GatewayProvider): PaymentGateway {
+  if (provider === "mock" && !mockIntegrationsAllowed()) {
+    throw new IntegrationNotConfiguredError("mock payment gateway");
+  }
   const gateway = registry.get(provider);
   if (!gateway) {
     throw new Error(`Unsupported payment gateway provider: ${provider}`);

@@ -299,7 +299,9 @@ function CourierFormBody({
 
           {/* Inbound Webhook Secret */}
           <div className="space-y-1 pt-1">
-            <label className="text-xs text-muted-foreground">Webhook Verification Secret (Optional)</label>
+            <label className="text-xs text-muted-foreground">
+              Webhook Verification Secret (required to receive status updates)
+            </label>
             <input
               type="password"
               value={webhookSecret}

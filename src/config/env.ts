@@ -15,6 +15,8 @@ const optional = z.string().min(1).optional();
 
 const serverShape = {
   NODE_ENV: optional,
+  /** "true" re-enables the mock payment/courier/voice providers in a production build (staging). */
+  ENABLE_MOCK_INTEGRATIONS: optional,
   FIREBASE_PROJECT_ID: required,
   FIREBASE_CLIENT_EMAIL: optional,
   FIREBASE_PRIVATE_KEY: z
@@ -145,6 +147,16 @@ export function getServerEnv(): ServerEnv {
 export function isEmulator(): boolean {
   if (process.env.NODE_ENV === "production") return false;
   return Boolean(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
+}
+
+/**
+ * The mock payment gateway, courier and voice providers exist for development and demos. In a
+ * production build they are OFF unless `ENABLE_MOCK_INTEGRATIONS=true` (for a staging deployment):
+ * a forgotten mock gateway would let a customer mark their own order paid.
+ */
+export function mockIntegrationsAllowed(): boolean {
+  if (process.env.NODE_ENV !== "production") return true;
+  return getServerEnv().ENABLE_MOCK_INTEGRATIONS === "true";
 }
 
 /** True only when ALL variables of the integration are present and non-empty. */

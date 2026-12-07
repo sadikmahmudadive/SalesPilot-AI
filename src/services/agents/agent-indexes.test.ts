@@ -67,8 +67,11 @@ describe("other collections in firestore.indexes.json", () => {
     expect([...groups].sort()).toEqual([
       "agentSessions",
       "agents",
+      "auditLogs",
+      "automationRuns",
       "categories",
       "conversations",
+      "courierAccounts",
       "customers",
       "gatewayAccounts",
       "inventory",
@@ -76,6 +79,8 @@ describe("other collections in firestore.indexes.json", () => {
       "orders",
       "paymentAttempts",
       "products",
+      "voiceAccounts",
+      "voiceCalls",
     ]);
   });
 });

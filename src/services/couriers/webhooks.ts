@@ -75,6 +75,7 @@ export async function handleCourierWebhook(
     try {
       secret = unsealSecret(courierAccount.webhookSecret);
     } catch {
+      // An unreadable secret rejects the call below (verifyWebhook fails closed without one).
       logger.error("Failed to unseal courier webhook secret", { accountId });
     }
   }

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { mockIntegrationsAllowed } from "@/config/env";
 import { newRequestId, toErrorResponse } from "@/lib/api/respond";
 import { setMockOutcome } from "@/services/payments/gateways/mock";
 
@@ -13,6 +14,8 @@ const bodySchema = z.object({
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = newRequestId();
+  // The mock gateway is off in production builds (see mockIntegrationsAllowed).
+  if (!mockIntegrationsAllowed()) return new Response("Not Found", { status: 404 });
   try {
     const raw = await req.json();
     const { tranId, outcome } = bodySchema.parse(raw);

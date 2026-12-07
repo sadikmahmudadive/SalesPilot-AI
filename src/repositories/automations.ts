@@ -218,10 +218,9 @@ export async function listAutomationRuns(
   if (opts.ruleId) q = q.where("ruleId", "==", opts.ruleId);
   if (opts.status) q = q.where("status", "==", opts.status);
 
-  const snap = await q.get();
-  const runs = snap.docs.map((d) => ({ ...(d.data() as AutomationRun), id: d.id }));
-  runs.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-
+  // Newest first, limited in the query (runs grow forever). `createdAt` is an ISO string, so its
+  // order is chronological. Indexes: organizationId [+ ruleId] [+ status], createdAt desc.
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-  return runs.slice(0, limit);
+  const snap = await q.orderBy("createdAt", "desc").limit(limit).get();
+  return snap.docs.map((d) => ({ ...(d.data() as AutomationRun), id: d.id }));
 }

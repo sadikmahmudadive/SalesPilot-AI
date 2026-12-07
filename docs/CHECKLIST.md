@@ -156,6 +156,14 @@ Plan: `docs/superpowers/plans/2026-11-13-voice-calls.md`.
 - [x] 91. Messenger client, Page connection (sealed token, Page lock, subscribe), webhook route and processor, inbox replies, phone binding through `save_customer_info`: `src/lib/messenger/client.test.ts`, `src/app/api/webhooks/messenger/route.test.ts`, `src/services/messenger/connections.int.test.ts`, `src/services/inbox/messenger-webhook-handler.int.test.ts`, `src/services/inbox/inbox.int.test.ts`, `src/services/agents/prompt.test.ts`
 - [~] 92. Integrations Messenger card and agent channel toggles (WhatsApp, Messenger, Voice): seen in the browser against the emulators (card renders, error shown; Messenger channel ticks); never connected to a real Page, no real Messenger message sent or received. See [setup/messenger.md](setup/messenger.md).
 
+### Production hardening (2026-12-07, see [PRODUCTION.md](PRODUCTION.md))
+
+- [x] 93. Webhooks fail closed (courier, voice, inbound automation): `src/services/couriers/adapters/webhook-auth.test.ts`, `src/services/couriers/webhooks.int.test.ts`, `src/services/automations/automations.int.test.ts`
+- [x] 94. Mock providers off in production builds: `src/services/payments/gateways/mock-guard.test.ts`, `src/config/env.test.ts`
+- [x] 95. Cron runs the automation sweep; audit log and automation runs bounded in the query; operational indexes: `src/app/api/cron/orders/expire/route.int.test.ts`, `src/test/ops-indexes.test.ts`
+- [~] 96. `/api/health`: answered `ok` against the real project from the dev server; no monitor attached yet
+- [~] 97. Screens loaded in a browser against the real project (read-only): render, but orders, inbox, voice calls and integration lists fail until the indexes are deployed
+
 ## Unverified
 
 These have not been done or observed. Do not assume they work.

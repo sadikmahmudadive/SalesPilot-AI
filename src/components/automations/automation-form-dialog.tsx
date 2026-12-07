@@ -414,7 +414,12 @@ function AutomationFormBody({
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">
                 Webhook Secret ({trigger === "inbound_webhook" ? "x-n8n-secret verification" : "HMAC-SHA256 signing"}
-                {editing?.hasWebhookSecret ? " — leave blank to keep current" : ", optional"})
+                {editing?.hasWebhookSecret
+                  ? " — leave blank to keep current"
+                  : trigger === "inbound_webhook"
+                    ? ", required"
+                    : ", optional"}
+                )
               </label>
               <input
                 type="password"

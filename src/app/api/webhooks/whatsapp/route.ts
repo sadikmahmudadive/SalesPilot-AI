@@ -9,6 +9,10 @@ import { verifyWhatsAppSignature } from "@/lib/whatsapp/signature";
 import type { WhatsAppWebhookPayload } from "@/lib/whatsapp/types";
 import { processWhatsAppWebhook } from "@/services/inbox/webhook-handler";
 
+export const dynamic = "force-dynamic";
+/** The AI reply runs inside the webhook call; Meta redeliveries are de-duplicated. */
+export const maxDuration = 60;
+
 export async function GET(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const mode = url.searchParams.get("hub.mode");

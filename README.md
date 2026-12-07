@@ -125,6 +125,8 @@ The Firestore emulator runs as a Java process that `firebase emulators:exec` can
 
 ## Setup guides
 
+- **[Going live](docs/PRODUCTION.md)**: what is production-ready in code, and the steps only the owner can do.
+
 - [Firebase](docs/setup/firebase.md): project, auth providers, service account, rules, indexes, TTL, smoke test.
 - [Cloudinary](docs/setup/cloudinary.md): account, keys, what the app signs, known limits, smoke test.
 - [OpenAI](docs/setup/openai.md): API key, model options, limits, smoke test.

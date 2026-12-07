@@ -266,7 +266,8 @@ function VoiceFormBody({
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-foreground">
-              Webhook Secret (optional{editing ? " — leave blank to keep current" : ""})
+              Webhook Secret (required unless Twilio signs the calls
+              {editing ? " — leave blank to keep current" : ""})
             </label>
             <input
               type="password"

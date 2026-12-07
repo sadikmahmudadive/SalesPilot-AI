@@ -10,6 +10,7 @@ import type {
   ParcelInput,
   ParcelResult,
 } from "../types";
+import { safeEqual } from "@/lib/security/safe-equal";
 
 interface SteadfastCredentials {
   apiKey: string;
@@ -208,15 +209,15 @@ export class SteadfastAdapter implements CourierAdapter {
     secret?: string,
   ): boolean {
     void _rawBody;
-    if (!secret) return true;
+    // No configured secret: rejected (a webhook must never be accepted unauthenticated).
+    if (!secret) return false;
 
     const authHeader = headers.authorization || headers.Authorization;
     if (authHeader && authHeader.startsWith("Bearer ")) {
-      return authHeader.slice(7).trim() === secret.trim();
+      return safeEqual(authHeader.slice(7).trim(), secret.trim());
     }
 
-    const headerSecret = headers["x-steadfast-secret"] || headers["x-webhook-secret"];
-    return headerSecret === secret;
+    return safeEqual(headers["x-steadfast-secret"] || headers["x-webhook-secret"], secret);
   }
 
   parseWebhook(body: unknown): CourierStatusEvent[] {
