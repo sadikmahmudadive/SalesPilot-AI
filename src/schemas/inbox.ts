@@ -42,7 +42,12 @@ export const conversationSchema = z.object({
   id: z.string(),
   organizationId: z.string(),
   channel: z.enum(CONVERSATION_CHANNELS),
+  /** E.164. Empty on a Messenger conversation until the customer's phone is bound. */
   contactPhoneE164: z.string(),
+  /** Messenger: the sender's Page-scoped id (PSID), the conversation's identity on that channel. */
+  contactExternalId: z.string().nullable().optional(),
+  /** Messenger: the Page the customer wrote to; replies go out from it. */
+  messengerPageId: z.string().nullable().optional(),
   contactName: z.string().max(120),
   customerId: z.string().nullable(),
   assignedAgentId: z.string().nullable(),

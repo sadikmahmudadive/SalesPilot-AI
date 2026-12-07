@@ -45,6 +45,8 @@ export interface RunAgentTurnInput {
   contactPhoneE164?: string;
   /** Live channels: the inbox conversation this turn belongs to (see ToolContext.conversationId). */
   conversationId?: string;
+  /** Messenger only, while the conversation has no phone: see ToolContext.bindContact. */
+  bindContact?: (phoneE164: string, customerId: string) => Promise<void>;
 }
 
 /**
@@ -161,6 +163,7 @@ export async function runAgentTurn(
     agent,
     organizationName: orgName,
     now: new Date(getNow()),
+    channel: session.channel,
   });
 
   // 6. Load last 20 messages for history
@@ -231,6 +234,15 @@ export async function runAgentTurn(
       await markEscalated(input.ctx, input.sessionId, reason);
     },
   };
+  // Messenger: the conversation has no phone yet. Binding one makes the rest of this turn act on it.
+  const bind = input.bindContact;
+  if (session.channel === "messenger" && !input.contactPhoneE164 && bind) {
+    toolCtx.bindContact = async (phoneE164, customerId) => {
+      await bind(phoneE164, customerId);
+      toolCtx.contactPhoneE164 = phoneE164;
+      delete toolCtx.bindContact;
+    };
+  }
 
   // 8. Agent Loop
   while (true) {

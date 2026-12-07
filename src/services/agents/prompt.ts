@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Agent } from "@/schemas/agent";
+import type { Agent, AgentChannel } from "@/schemas/agent";
 
 import { dhakaDate } from "./tools/ai-notes";
 
@@ -15,9 +15,25 @@ export interface BuildPromptInput {
   agent: Agent;
   organizationName: string;
   now: Date;
+  /** The session's channel; Messenger adds the phone-first rule. */
+  channel?: AgentChannel;
 }
 
-export function buildSystemPrompt({ agent, organizationName, now }: BuildPromptInput): string {
+/**
+ * Messenger senders arrive without a phone number. The customer and order tools only work once
+ * `save_customer_info` has bound the customer's phone to the conversation.
+ */
+export const MESSENGER_RULE = `MESSENGER CHANNEL:
+- You are chatting on Facebook Messenger. You do not know this customer's phone number yet.
+- Before saving details, checking their orders or placing an order, ask for their mobile number and full name, then call save_customer_info with them.
+- If save_customer_info says the number can't be used in this conversation, do not ask for another number: tell the customer a team member will help and call escalate_to_human.`;
+
+export function buildSystemPrompt({
+  agent,
+  organizationName,
+  now,
+  channel,
+}: BuildPromptInput): string {
   const sections: string[] = [SAFETY_PREAMBLE];
 
   // Context & Date
@@ -55,6 +71,8 @@ export function buildSystemPrompt({ agent, organizationName, now }: BuildPromptI
   sections.push(
     `LANGUAGE RULE:\n- Supported languages: ${langList}\n- Reply in the language the customer uses (Bangla, English, or Banglish).\n- Always preserve product names exactly as stored in the catalog; do not translate product names.`,
   );
+
+  if (channel === "messenger") sections.push(MESSENGER_RULE);
 
   return sections.join("\n\n");
 }

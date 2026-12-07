@@ -13,8 +13,12 @@ import { adminDb } from "@/lib/firebase/admin";
 import { writeAudit } from "@/lib/security/audit";
 import type { WhatsAppClient } from "@/lib/whatsapp/client";
 import { whatsappClientFor } from "@/services/whatsapp/connections";
+import type { MessengerClient } from "@/lib/messenger/client";
+import { messengerClientFor } from "@/services/messenger/connections";
 
 export const WHATSAPP_NOT_CONNECTED_MESSAGE = "WhatsApp is not connected for this workspace";
+export const MESSENGER_NOT_CONNECTED_MESSAGE =
+  "Messenger is not connected for this workspace, or the conversation's Facebook Page was changed";
 export const NUMBER_CHANGED_MESSAGE =
   "This conversation came in on a WhatsApp number that is no longer connected.";
 import {
@@ -133,7 +137,11 @@ export async function sendHumanMessage(
   ctx: InboxCtx,
   conversationId: string,
   input: SendMessageInput,
-  deps?: { whatsappClient?: WhatsAppClient; fetchFn?: typeof fetch },
+  deps?: {
+    whatsappClient?: WhatsAppClient;
+    messengerClient?: MessengerClient;
+    fetchFn?: typeof fetch;
+  },
 ): Promise<InboxMessage> {
   const conv = await getConversation(ctx, conversationId);
 
@@ -156,6 +164,22 @@ export async function sendHumanMessage(
       );
     }
     const sendRes = await client.sendTextMessage(conv.contactPhoneE164, input.text);
+    externalId = sendRes.messageId;
+  } else if (conv.channel === "messenger") {
+    // Reply from the Page the customer wrote to. Meta refuses replies 24 hours after the customer's
+    // last message; that error reaches the staff member as is (nothing is stored as sent).
+    const client =
+      deps?.messengerClient ??
+      (conv.contactExternalId
+        ? await messengerClientFor(ctx.organizationId, {
+            pageId: conv.messengerPageId ?? null,
+            ...(deps?.fetchFn ? { fetchFn: deps.fetchFn } : {}),
+          })
+        : null);
+    if (!client || !conv.contactExternalId) {
+      throw new ConflictError(MESSENGER_NOT_CONNECTED_MESSAGE);
+    }
+    const sendRes = await client.sendTextMessage(conv.contactExternalId, input.text);
     externalId = sendRes.messageId;
   }
 

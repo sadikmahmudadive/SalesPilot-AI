@@ -59,7 +59,7 @@ export const WHATSAPP_INBOUND = "whatsappInbound";
  * webhook it did not see answered in time, and this handler runs the AI synchronously). The
  * marker is written BEFORE processing: a redelivery must never produce a second AI reply.
  */
-async function claimInbound(orgId: string, messageId: string): Promise<boolean> {
+export async function claimInbound(orgId: string, messageId: string): Promise<boolean> {
   const id = createHash("sha256").update(messageId).digest("hex");
   try {
     await adminDb()

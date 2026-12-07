@@ -13,12 +13,13 @@
  * WHOLE `preferences` map, so on update the merged notes and the stored `language` are sent
  * together. The dry run reports only the new entry as `notes`.
  *
- * CHANNEL. Only `LIVE_CHANNELS` (`whatsapp`, `voice`) write, calling `createCustomer` /
+ * CHANNEL. Only `LIVE_CHANNELS` (`whatsapp`, `messenger`, `voice`) write, calling `createCustomer` /
  * `updateCustomer` with the audit actor `ai-agent:{agentId}`; every other channel (`test`)
  * runs the same parsing and returns a `dryRunAction` without any write.
  *
  * BINDING. On live channels the phone must equal `ctx.contactPhoneE164` (else `denied`), and
- * only forward-funnel segments may be set (else `invalid`).
+ * only forward-funnel segments may be set (else `invalid`). A Messenger conversation without a
+ * phone may bind one that is new to the CRM (`bindNew`).
  *
  * RACE. If a live create loses the race for the same number (ConflictError), the lookup is
  * repeated once and the call is retried as an update.
@@ -194,13 +195,66 @@ async function create(ctx: ToolContext, d: Details, live: boolean): Run {
   }
 }
 
+/** Static message for a Messenger bind to a number that already belongs to a customer. */
+export const NUMBER_IN_USE =
+  "That number can't be used in this conversation. Tell the customer a team member will help, and escalate to a human.";
+
+/**
+ * MESSENGER, conversation without a phone (`ctx.bindContact` present). Only a number NEW to the CRM
+ * may be bound: it creates the customer, then binds it to the conversation. A known number is
+ * `denied` (anyone can type someone else's number on Messenger), and so is a create that loses the
+ * race for the number: it is never turned into an update of a customer this chat does not own.
+ */
+async function bindNew(
+  ctx: ToolContext & { bindContact: NonNullable<ToolContext["bindContact"]> },
+  phoneE164: string,
+  d: Details,
+): Run {
+  if (await findCustomerByPhone(ctx.organizationId, phoneE164)) {
+    return toolFailure("denied", NUMBER_IN_USE);
+  }
+  if (d.fullName === undefined) return toolFailure("invalid", NAME_NEEDED);
+  const raw: Record<string, unknown> = {
+    phone: d.phone,
+    fullName: d.fullName,
+    tags: ["messenger"],
+    leadSource: "messenger",
+  };
+  if (d.address !== undefined) raw.address = d.address;
+  if (d.email !== undefined) raw.email = d.email;
+  if (d.segment !== undefined) raw.segment = d.segment;
+  if (d.noteEntry !== undefined) raw.preferences = { notes: d.noteEntry };
+  const parsed = customerInputSchema.safeParse(raw);
+  if (!parsed.success) return toolFailure("invalid", BAD_DETAILS);
+  let created: { id: string };
+  try {
+    created = await createCustomer(auditCtx(ctx), parsed.data);
+  } catch (err) {
+    if (err instanceof ConflictError) return toolFailure("denied", NUMBER_IN_USE);
+    throw err;
+  }
+  await ctx.bindContact(phoneE164, created.id);
+  return { ok: true, data: { action: "create", customerId: created.id } };
+}
+
 async function run(ctx: ToolContext, input: SaveInput): Run {
   const phoneE164 = phoneE164Of(input.phone);
   if (!phoneE164) return toolFailure("invalid", BAD_PHONE);
-  if (!mayAccessPhone(ctx, phoneE164)) return toolFailure("denied", CONTACT_DENIED);
   if (input.segment !== undefined && !AI_SEGMENTS.has(input.segment)) {
     return toolFailure("invalid", SEGMENT_DENIED);
   }
+  if (ctx.bindContact && isLiveChannel(ctx.channel)) {
+    const notes = provided(input.notes);
+    return bindNew({ ...ctx, bindContact: ctx.bindContact }, phoneE164, {
+      phone: input.phone,
+      fullName: provided(input.fullName),
+      address: provided(input.address),
+      email: provided(input.email),
+      noteEntry: notes === undefined ? undefined : aiNoteEntry(notes),
+      segment: input.segment,
+    });
+  }
+  if (!mayAccessPhone(ctx, phoneE164)) return toolFailure("denied", CONTACT_DENIED);
 
   // Only the explicit live channels write; anything else is a dry run.
   const live = isLiveChannel(ctx.channel);
@@ -223,7 +277,7 @@ export const saveCustomerInfoTool = defineTool<SaveInput, SaveOutput>({
   description:
     "Save what the customer told you: their phone number (required), and optionally name, " +
     "address, email, notes and sales segment. Updates the customer if the phone is already known, " +
-    "otherwise creates one (a name is then required). Only send details the customer actually gave. On WhatsApp or voice it works only for the customer in this conversation. You may only set the segments new_lead, interested, qualified_lead and potential_buyer.",
+    "otherwise creates one (a name is then required). Only send details the customer actually gave. On WhatsApp, Messenger or voice it works only for the customer in this conversation; on Messenger, call it first with the number the customer gives you. You may only set the segments new_lead, interested, qualified_lead and potential_buyer.",
   input: inputSchema,
   output: outputSchema,
   writes: true,

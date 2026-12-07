@@ -42,7 +42,7 @@ describe("constants", () => {
       "voice_sales",
     ]);
     expect([...AGENT_LANGUAGES]).toEqual(["bn", "en", "banglish"]);
-    expect([...AGENT_CHANNELS]).toEqual(["test", "whatsapp", "voice"]);
+    expect([...AGENT_CHANNELS]).toEqual(["test", "whatsapp", "messenger", "voice"]);
     expect([...TOOL_NAMES]).toEqual([
       "search_products",
       "get_product_details",

@@ -35,7 +35,7 @@ export type AgentRole = (typeof AGENT_ROLES)[number];
 export const AGENT_LANGUAGES = ["bn", "en", "banglish"] as const;
 export type AgentLanguage = (typeof AGENT_LANGUAGES)[number];
 
-export const AGENT_CHANNELS = ["test", "whatsapp", "voice"] as const;
+export const AGENT_CHANNELS = ["test", "whatsapp", "messenger", "voice"] as const;
 export type AgentChannel = (typeof AGENT_CHANNELS)[number];
 
 export const AGENT_STATUSES = ["active", "inactive"] as const;
