@@ -27,7 +27,8 @@ section 2 in order; each step links to its detailed guide.
 
 ## 2. Only you can do these
 
-1. **Deploy the Firestore indexes and rules** to `salespilot-ai-9b1cd`
+1. **Deploy the Firestore indexes and rules** to `salespilot-ai-9b1cd` (DONE 2026-12-07: all 87
+   indexes READY; redo this after any change to `firestore.indexes.json` or `firestore.rules`)
    ([setup/firebase.md](setup/firebase.md), section 4). On 2026-12-07 the live project was missing 19
    of the indexes in the file plus the new ones, which breaks the orders list, inbox, voice calls,
    integration lists and the dashboard's order cards. Wait until every index shows `READY`.

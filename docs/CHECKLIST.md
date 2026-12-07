@@ -162,7 +162,7 @@ Plan: `docs/superpowers/plans/2026-11-13-voice-calls.md`.
 - [x] 94. Mock providers off in production builds: `src/services/payments/gateways/mock-guard.test.ts`, `src/config/env.test.ts`
 - [x] 95. Cron runs the automation sweep; audit log and automation runs bounded in the query; operational indexes: `src/app/api/cron/orders/expire/route.int.test.ts`, `src/test/ops-indexes.test.ts`
 - [~] 96. `/api/health`: answered `ok` against the real project from the dev server; no monitor attached yet
-- [~] 97. Screens loaded in a browser against the real project (read-only): render, but orders, inbox, voice calls and integration lists fail until the indexes are deployed
+- [~] 97. Indexes and rules deployed to `salespilot-ai-9b1cd` (87 indexes READY, 2026-12-07); every list API answers 200 and the dashboard order cards load against the real project. Create and edit flows not exercised there
 
 ## Unverified
 
