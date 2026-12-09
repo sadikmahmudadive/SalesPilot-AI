@@ -6,6 +6,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useWatch, type FieldPath, type UseFormReturn } from "react-hook-form";
 
 import { TextField } from "@/components/auth/text-field";
+import { LinesSkeleton } from "@/components/shared/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   EMPTY_ORDER_LINE,
   errorMessageAt,
@@ -47,7 +49,7 @@ function ProductSearch({ onPick, disabled }: { onPick: (p: Product) => void; dis
       />
       <div aria-live="polite" className="text-sm">
         {query.isPending ? (
-          <p className="text-muted-foreground">Loading products…</p>
+          <LinesSkeleton rows={3} label="Loading products" />
         ) : query.isError ? (
           <p className="text-destructive">Products could not be loaded. Try searching again.</p>
         ) : results.length === 0 ? (
@@ -90,7 +92,13 @@ function StockHint({
   if (product.variants.length > 0 && variantId === "") {
     return <span className="text-muted-foreground">Choose a variant to see stock.</span>;
   }
-  if (query.isPending) return <span className="text-muted-foreground">Checking stock…</span>;
+  if (query.isPending)
+    return (
+      <span role="status" className="inline-flex align-middle">
+        <span className="sr-only">Checking stock</span>
+        <Skeleton aria-hidden="true" className="h-4 w-28" />
+      </span>
+    );
   if (query.isError) return <span className="text-muted-foreground">Stock is unavailable.</span>;
 
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];

@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { TableSkeleton } from "@/components/shared/skeletons";
 import { CallDialog } from "@/components/voice/call-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -242,10 +243,7 @@ export function VoiceConsole({ role }: { role: Role }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className={selected ? "lg:col-span-7" : "lg:col-span-12"}>
           {loading ? (
-            <div className="p-12 text-center rounded-xl border border-dashed border-border/60">
-              <Loader2 className="w-7 h-7 mx-auto animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mt-2">Loading call logs...</p>
-            </div>
+            <TableSkeleton label="Loading call logs" />
           ) : calls.length === 0 ? (
             <div className="p-12 text-center rounded-xl border border-dashed border-border/60 space-y-3">
               <div className="w-11 h-11 mx-auto rounded-full bg-primary/10 text-primary flex items-center justify-center">

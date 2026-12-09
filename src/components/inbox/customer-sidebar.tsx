@@ -8,6 +8,7 @@ import { ChannelBadge, StatusBadge } from "@/components/inbox/conversation-card"
 import { contactPhoneText } from "@/config/inbox-labels";
 import { OrderStatusBadge } from "@/components/orders/order-badges";
 import { Button } from "@/components/ui/button";
+import { LinesSkeleton } from "@/components/shared/skeletons";
 import { useCustomerOrders } from "@/hooks/use-orders";
 import { formatMoneyMinor } from "@/lib/format";
 import { initialsFor } from "@/lib/initials";
@@ -30,9 +31,7 @@ function CustomerOrders({ customerId }: { customerId: string }) {
       </div>
 
       {isPending ? (
-        <p role="status" className="text-muted-foreground">
-          Loading orders...
-        </p>
+        <LinesSkeleton rows={3} label="Loading orders" />
       ) : isError ? (
         <p role="alert" className="text-muted-foreground">
           Couldn&apos;t load orders.

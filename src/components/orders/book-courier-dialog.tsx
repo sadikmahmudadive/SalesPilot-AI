@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useBookShipment,
   useCourierAccounts,
@@ -233,8 +234,9 @@ function BookCourierDialogBody({
           <div className="space-y-1.5">
             <Label htmlFor={accountSelectId}>Courier Account</Label>
             {loadingAccounts ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground p-2">
-                <Loader2 className="size-3.5 animate-spin" /> Loading courier accounts...
+              <div role="status">
+                <span className="sr-only">Loading courier accounts</span>
+                <Skeleton aria-hidden="true" className="h-9 w-full" />
               </div>
             ) : accounts.length === 0 ? (
               <p className="text-xs text-destructive">

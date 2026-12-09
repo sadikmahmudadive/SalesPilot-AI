@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { TextField } from "@/components/auth/text-field";
+import { LinesSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { useCustomers } from "@/hooks/use-customers";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -62,7 +63,7 @@ export function CustomerPicker({ value, onChange, error, disabled }: CustomerPic
       />
       <div aria-live="polite" className="text-sm">
         {query.isPending ? (
-          <p className="text-muted-foreground">Loading customers…</p>
+          <LinesSkeleton rows={3} label="Loading customers" />
         ) : query.isError ? (
           <p className="text-destructive">Customers could not be loaded. Try searching again.</p>
         ) : results.length === 0 ? (

@@ -6,7 +6,6 @@ import {
   Bot,
   Download,
   Inbox,
-  Loader2,
   PackageCheck,
   Phone,
   RefreshCw,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AnalyticsSkeleton } from "@/components/shared/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -205,10 +205,7 @@ export function AnalyticsConsole() {
       </div>
 
       {loading && !report ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed py-16 text-muted-foreground">
-          <Loader2 className="size-8 animate-spin mb-3" />
-          <p className="text-sm">Calculating analytics from live records...</p>
-        </div>
+        <AnalyticsSkeleton />
       ) : error && !report ? (
         <Card>
           <CardContent className="py-10 text-center space-y-3">

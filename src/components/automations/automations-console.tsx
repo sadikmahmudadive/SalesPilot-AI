@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { AutomationFormDialog } from "@/components/automations/automation-form-dialog";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { TableSkeleton } from "@/components/shared/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { can, type Role } from "@/lib/security/permissions";
@@ -327,10 +328,7 @@ export function AutomationsConsole({ role }: { role: Role }) {
       </div>
 
       {loading ? (
-        <div className="p-12 text-center rounded-xl border border-dashed border-border/60">
-          <Loader2 className="w-7 h-7 mx-auto animate-spin text-muted-foreground" />
-          <p className="text-sm text-muted-foreground mt-2">Loading automations...</p>
-        </div>
+        <TableSkeleton rows={5} label="Loading automations" />
       ) : activeTab === "rules" ? (
         rules.length === 0 ? (
           <div className="p-12 text-center rounded-xl border border-dashed border-border/60 space-y-3">

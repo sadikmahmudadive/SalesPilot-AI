@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { History, Loader2, RefreshCw } from "lucide-react";
+import { History, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { TableSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -93,10 +94,7 @@ export function AuditLogViewer({ canReadAudit }: { canReadAudit: boolean }) {
       </CardHeader>
       <CardContent>
         {loading && items.length === 0 ? (
-          <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Loading audit entries...
-          </div>
+          <TableSkeleton rows={8} label="Loading audit entries" />
         ) : error ? (
           <p className="text-sm text-destructive py-4">{error}</p>
         ) : items.length === 0 ? (

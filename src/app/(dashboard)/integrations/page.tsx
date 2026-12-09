@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Copy,
   CreditCard,
-  Loader2,
   Phone,
   Plus,
   RefreshCw,
@@ -27,6 +26,7 @@ import { VoiceCard } from "@/components/integrations/voice-card";
 import { VoiceFormDialog } from "@/components/integrations/voice-form-dialog";
 import { MessengerCard } from "@/components/integrations/messenger-card";
 import { WhatsAppCard } from "@/components/integrations/whatsapp-card";
+import { CardGridSkeleton } from "@/components/shared/skeletons";
 
 interface PlatformStatus {
   whatsapp: boolean;
@@ -289,10 +289,7 @@ export default function IntegrationsPage() {
           </div>
 
           {loadingGateways ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20">
-              <Loader2 className="w-8 h-8 mx-auto animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mt-2">Loading gateways...</p>
-            </div>
+            <CardGridSkeleton label="Loading gateways" />
           ) : gateways.length === 0 ? (
             <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20 space-y-4">
               <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -345,10 +342,7 @@ export default function IntegrationsPage() {
           </div>
 
           {loadingCouriers ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20">
-              <Loader2 className="w-8 h-8 mx-auto animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mt-2">Loading couriers...</p>
-            </div>
+            <CardGridSkeleton label="Loading couriers" />
           ) : couriers.length === 0 ? (
             <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20 space-y-4">
               <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -401,10 +395,7 @@ export default function IntegrationsPage() {
           </div>
 
           {loadingVoice ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20">
-              <Loader2 className="w-8 h-8 mx-auto animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mt-2">Loading voice providers...</p>
-            </div>
+            <CardGridSkeleton label="Loading voice providers" />
           ) : voiceAccounts.length === 0 ? (
             <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20 space-y-4">
               <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -459,10 +450,7 @@ export default function IntegrationsPage() {
           </div>
 
           {loadingPlatform && !platformStatus ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-border/60 bg-muted/20">
-              <Loader2 className="w-8 h-8 mx-auto animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mt-2">Checking platform channels...</p>
-            </div>
+            <CardGridSkeleton count={4} label="Checking platform channels" className="xl:grid-cols-2" />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <WhatsAppCard />

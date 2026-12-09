@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormSkeleton } from "@/components/shared/skeletons";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { MessengerConnectionSummary } from "@/schemas/messenger-connection";
 
@@ -172,7 +173,7 @@ export function MessengerCard() {
       {loadError ? (
         <p className="text-xs text-destructive">{loadError}</p>
       ) : !summary ? (
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <FormSkeleton fields={1} columns={1} label="Loading connection" />
       ) : (
         <div className="space-y-4">
           <form
