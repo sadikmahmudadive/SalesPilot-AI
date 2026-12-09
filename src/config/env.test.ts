@@ -18,10 +18,12 @@ const ALL_KEYS = [
   "WHATSAPP_ACCESS_TOKEN",
   "WHATSAPP_VERIFY_TOKEN",
   "WHATSAPP_APP_SECRET",
+  "WHATSAPP_ORGANIZATION_ID",
   "META_GRAPH_API_VERSION",
   "OPENAI_API_KEY",
   "OPENAI_CHAT_MODEL",
   "OPENAI_REALTIME_MODEL",
+  "AI_DAILY_MESSAGE_LIMIT",
   "TWILIO_ACCOUNT_SID",
   "TWILIO_AUTH_TOKEN",
   "TWILIO_PHONE_NUMBER",
@@ -175,6 +177,50 @@ describe("getServerEnv", () => {
     expect(env.FIREBASE_PRIVATE_KEY).not.toContain("\\n");
   });
 
+  describe("FIREBASE_PRIVATE_KEY parsing", () => {
+    // As written in a .env file: backslash-n pairs, not real newlines.
+    const PEM = "-----BEGIN KEY-----\\nabc\\n-----END KEY-----\\n";
+    const PEM_REAL = "-----BEGIN KEY-----\nabc\n-----END KEY-----\n";
+    const keyFor = (raw: string): string | undefined => {
+      __resetEnvCacheForTests();
+      stubAll({ ...SERVER_VALUES, FIREBASE_PRIVATE_KEY: raw });
+      return getServerEnv().FIREBASE_PRIVATE_KEY;
+    };
+
+    it("strips surrounding double quotes", () => {
+      expect(keyFor(`"${PEM}"`)).toBe(PEM_REAL);
+    });
+
+    it("strips surrounding single quotes", () => {
+      expect(keyFor(`'${PEM}'`)).toBe(PEM_REAL);
+    });
+
+    it("trims surrounding whitespace (and quotes inside it)", () => {
+      expect(keyFor(`  ${PEM}  `)).toBe(PEM_REAL);
+      expect(keyFor(`  "${PEM}"  `)).toBe(PEM_REAL);
+    });
+
+    it("converts escaped \\n sequences to real newlines", () => {
+      expect(keyFor(PEM)).toBe(PEM_REAL);
+    });
+
+    it.each(['""', "''", '"   "', "   "])(
+      "rejects %j, naming the variable and not the value",
+      (raw) => {
+        __resetEnvCacheForTests();
+        stubAll({ ...SERVER_VALUES, FIREBASE_PRIVATE_KEY: raw });
+        let message = "";
+        try {
+          getServerEnv();
+        } catch (error) {
+          message = (error as Error).message;
+        }
+        expect(message).toContain("FIREBASE_PRIVATE_KEY");
+        expect(message).not.toContain("BEGIN");
+      },
+    );
+  });
+
   it("defaults SESSION_COOKIE_MAX_DAYS to 5 and accepts 1-14", () => {
     stubAll(SERVER_VALUES);
     expect(getServerEnv().SESSION_COOKIE_MAX_DAYS).toBe(5);
@@ -186,6 +232,19 @@ describe("getServerEnv", () => {
   it.each(["0", "15", "2.5", "abc"])("rejects SESSION_COOKIE_MAX_DAYS=%s", (value) => {
     stubAll({ ...SERVER_VALUES, SESSION_COOKIE_MAX_DAYS: value });
     expect(() => getServerEnv()).toThrow(/SESSION_COOKIE_MAX_DAYS/);
+  });
+
+  it("defaults AI_DAILY_MESSAGE_LIMIT to 500 and accepts 1-100000", () => {
+    stubAll(SERVER_VALUES);
+    expect(getServerEnv().AI_DAILY_MESSAGE_LIMIT).toBe(500);
+    __resetEnvCacheForTests();
+    vi.stubEnv("AI_DAILY_MESSAGE_LIMIT", "1000");
+    expect(getServerEnv().AI_DAILY_MESSAGE_LIMIT).toBe(1000);
+  });
+
+  it.each(["0", "100001", "-5", "abc"])("rejects AI_DAILY_MESSAGE_LIMIT=%s", (value) => {
+    stubAll({ ...SERVER_VALUES, AI_DAILY_MESSAGE_LIMIT: value });
+    expect(() => getServerEnv()).toThrow(/AI_DAILY_MESSAGE_LIMIT/);
   });
 
   it("memoizes the parsed result", () => {
@@ -226,6 +285,7 @@ describe("isConfigured", () => {
         "WHATSAPP_ACCESS_TOKEN",
         "WHATSAPP_VERIFY_TOKEN",
         "WHATSAPP_APP_SECRET",
+        "WHATSAPP_ORGANIZATION_ID",
       ],
     ],
     ["openai", ["OPENAI_API_KEY"]],
@@ -264,5 +324,28 @@ describe("isEmulator", () => {
       FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9199",
     });
     expect(isEmulator()).toBe(false);
+  });
+});
+
+describe("mockIntegrationsAllowed", () => {
+  it("is on outside production, and in production only with ENABLE_MOCK_INTEGRATIONS=true", async () => {
+    const { mockIntegrationsAllowed, __resetEnvCacheForTests } = await import("./env");
+    vi.stubEnv("NODE_ENV", "development");
+    __resetEnvCacheForTests();
+    expect(mockIntegrationsAllowed()).toBe(true);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ENABLE_MOCK_INTEGRATIONS", "");
+    vi.stubEnv("FIRESTORE_EMULATOR_HOST", "");
+    vi.stubEnv("FIREBASE_AUTH_EMULATOR_HOST", "");
+    vi.stubEnv("FIREBASE_PROJECT_ID", "p");
+    vi.stubEnv("FIREBASE_CLIENT_EMAIL", "a@p.iam.gserviceaccount.com");
+    vi.stubEnv("FIREBASE_PRIVATE_KEY", "-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----");
+    __resetEnvCacheForTests();
+    expect(mockIntegrationsAllowed()).toBe(false);
+    vi.stubEnv("ENABLE_MOCK_INTEGRATIONS", "true");
+    __resetEnvCacheForTests();
+    expect(mockIntegrationsAllowed()).toBe(true);
+    vi.unstubAllEnvs();
+    __resetEnvCacheForTests();
   });
 });

@@ -15,6 +15,8 @@ const optional = z.string().min(1).optional();
 
 const serverShape = {
   NODE_ENV: optional,
+  /** "true" re-enables the mock payment/courier/voice providers in a production build (staging). */
+  ENABLE_MOCK_INTEGRATIONS: optional,
   FIREBASE_PROJECT_ID: required,
   FIREBASE_CLIENT_EMAIL: optional,
   FIREBASE_PRIVATE_KEY: z
@@ -24,8 +26,11 @@ const serverShape = {
       key
         .trim()
         .replace(/^["']|["']$/g, "")
+        .trim()
         .replace(/\\n/g, "\n"),
     )
+    // A value that is only quotes / whitespace becomes empty: reject it (names the variable only).
+    .pipe(z.string().min(1))
     .optional(),
   FIRESTORE_EMULATOR_HOST: optional,
   FIREBASE_AUTH_EMULATOR_HOST: optional,
@@ -43,11 +48,17 @@ const serverShape = {
   WHATSAPP_ACCESS_TOKEN: optional,
   WHATSAPP_VERIFY_TOKEN: optional,
   WHATSAPP_APP_SECRET: optional,
+  WHATSAPP_APP_ID: optional,
+  WHATSAPP_ORGANIZATION_ID: optional,
   META_GRAPH_API_VERSION: optional,
 
   OPENAI_API_KEY: optional,
   OPENAI_CHAT_MODEL: optional,
   OPENAI_REALTIME_MODEL: optional,
+  AI_DAILY_MESSAGE_LIMIT: z.preprocess(
+    (value) => (value === undefined ? 500 : Number(value)),
+    z.number().int().min(1).max(100_000),
+  ),
 
   TWILIO_ACCOUNT_SID: optional,
   TWILIO_AUTH_TOKEN: optional,
@@ -108,6 +119,7 @@ const INTEGRATION_KEYS: Record<Integration, readonly (keyof ServerEnv)[]> = {
     "WHATSAPP_ACCESS_TOKEN",
     "WHATSAPP_VERIFY_TOKEN",
     "WHATSAPP_APP_SECRET",
+    "WHATSAPP_ORGANIZATION_ID",
   ],
   openai: ["OPENAI_API_KEY"],
   twilio: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"],
@@ -135,6 +147,16 @@ export function getServerEnv(): ServerEnv {
 export function isEmulator(): boolean {
   if (process.env.NODE_ENV === "production") return false;
   return Boolean(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
+}
+
+/**
+ * The mock payment gateway, courier and voice providers exist for development and demos. In a
+ * production build they are OFF unless `ENABLE_MOCK_INTEGRATIONS=true` (for a staging deployment):
+ * a forgotten mock gateway would let a customer mark their own order paid.
+ */
+export function mockIntegrationsAllowed(): boolean {
+  if (process.env.NODE_ENV !== "production") return true;
+  return getServerEnv().ENABLE_MOCK_INTEGRATIONS === "true";
 }
 
 /** True only when ALL variables of the integration are present and non-empty. */
