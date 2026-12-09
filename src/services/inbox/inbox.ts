@@ -15,6 +15,7 @@ import type { WhatsAppClient } from "@/lib/whatsapp/client";
 import { whatsappClientFor } from "@/services/whatsapp/connections";
 import type { MessengerClient } from "@/lib/messenger/client";
 import { messengerClientFor } from "@/services/messenger/connections";
+import { listAgents } from "@/services/agents/agents";
 
 export const WHATSAPP_NOT_CONNECTED_MESSAGE = "WhatsApp is not connected for this workspace";
 export const MESSENGER_NOT_CONNECTED_MESSAGE =
@@ -233,6 +234,39 @@ export async function sendHumanMessage(
   return msg;
 }
 
+const CHANNEL_NAMES: Readonly<Record<string, string>> = {
+  whatsapp: "WhatsApp",
+  messenger: "Messenger",
+  instagram: "Instagram",
+  email: "email",
+};
+
+/** Shown when a conversation is handed to the AI but no active agent answers on its channel. */
+export function noActiveAgentMessage(channel: string): string {
+  return `No active AI agent handles ${CHANNEL_NAMES[channel] ?? channel} conversations. Turn one on under AI Agents (Status: Active, with this channel ticked), then hand the conversation to the AI again.`;
+}
+
+/**
+ * The agent that should answer `channel` when a conversation is handed to the AI: the one already
+ * assigned if it is still active on that channel, else the workspace's active agent for the channel,
+ * else null. Same pick (first active agent, most recently updated) as the inbound webhooks use.
+ */
+async function agentForHandover(
+  ctx: InboxCtx,
+  channel: string,
+  currentAgentId: string | null | undefined,
+): Promise<string | null> {
+  const agents = await listAgents(
+    { organizationId: ctx.organizationId, uid: ctx.uid },
+    { limit: 20 },
+  );
+  const eligible = agents.items.filter(
+    (a) => a.status === "active" && (a.channels as readonly string[]).includes(channel),
+  );
+  if (currentAgentId && eligible.some((a) => a.id === currentAgentId)) return currentAgentId;
+  return eligible[0]?.id ?? null;
+}
+
 export async function updateConversation(
   ctx: InboxCtx,
   id: string,
@@ -264,6 +298,17 @@ export async function updateConversation(
 
   if (patch.assignedAgentId !== undefined) {
     updates.assignedAgentId = patch.assignedAgentId;
+  } else if (patch.status === "ai_handling") {
+    // "Hand to AI" must leave the conversation with an agent that will actually answer it: the inbound
+    // webhooks only run the AI when an agent is assigned, otherwise the next message falls back to
+    // "needs reply". Conversations that started before any agent existed have none.
+    const agentId = await agentForHandover(ctx, conv.channel, conv.assignedAgentId);
+    if (!agentId) throw new ConflictError(noActiveAgentMessage(conv.channel));
+    if (agentId !== conv.assignedAgentId) {
+      updates.assignedAgentId = agentId;
+      // The old session belongs to another agent (or none): the new one starts fresh.
+      updates.agentSessionId = null;
+    }
   }
 
   await convRef.update(updates);

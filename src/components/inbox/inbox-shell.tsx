@@ -23,6 +23,7 @@ import {
   useSendMessage,
   useUpdateConversation,
 } from "@/hooks/use-inbox";
+import { ApiError } from "@/lib/api/client";
 import { formatCount } from "@/lib/format";
 import type { ConversationStatus } from "@/schemas/inbox";
 
@@ -120,8 +121,13 @@ export function InboxShell({
     try {
       await updateMutation.mutateAsync(patch);
       toast.success("Conversation updated");
-    } catch {
-      toast.error("Failed to update conversation");
+    } catch (err) {
+      // A 409 carries a message meant for staff (e.g. no active AI agent for this channel).
+      toast.error(
+        err instanceof ApiError && err.status === 409
+          ? err.message
+          : "Failed to update conversation",
+      );
     }
   };
 

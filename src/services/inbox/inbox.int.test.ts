@@ -14,7 +14,10 @@ import {
   WHATSAPP_NOT_CONNECTED_MESSAGE,
   MESSENGER_NOT_CONNECTED_MESSAGE,
   updateConversation,
+  noActiveAgentMessage,
 } from "./inbox";
+import { createAgent, updateAgent } from "@/services/agents/agents";
+import { agentInputSchema } from "@/schemas/agent";
 
 const ORG = "org_inbox_test";
 const OTHER_ORG = "org_other_inbox";
@@ -340,5 +343,86 @@ describe("Inbox Service", () => {
     expect((err as Error).message).toBe(MESSENGER_NOT_CONNECTED_MESSAGE);
     const messages = await listMessages({ organizationId: ORG, uid: UID }, conv.id);
     expect(messages.items).toHaveLength(1);
+  });
+  describe("Hand to AI", () => {
+    const handoverOrg = "org_inbox_handover";
+    const hctx = { organizationId: handoverOrg, uid: UID };
+
+    const newConversation = (channel: "whatsapp" | "messenger", assignedAgentId: string | null) =>
+      conversationRepo.create(handoverOrg, {
+        channel,
+        contactPhoneE164: channel === "whatsapp" ? "+8801711000099" : "",
+        ...(channel === "messenger" ? { contactExternalId: "70000000009999" } : {}),
+        contactName: "Rafi",
+        customerId: null,
+        assignedAgentId,
+        agentSessionId: assignedAgentId ? "old_session" : null,
+        assignedUserId: null,
+        status: "needs_reply",
+        unreadCount: 1,
+        lastMessage: null,
+        lastActivityAt: "2026-12-10T01:00:00.000Z",
+        searchLower: "rafi",
+      });
+
+    const agent = (name: string, channels: string[], status = "active") =>
+      createAgent(
+        hctx,
+        agentInputSchema.parse({
+          name,
+          role: "order_management",
+          status,
+          channels: ["test", ...channels.filter((c) => c !== "test")],
+          tools: [],
+        }),
+      );
+
+    beforeEach(async () => {
+      const db = adminDb();
+      for (const col of ["conversations", "agents"]) {
+        const snap = await db.collection(col).where("organizationId", "==", handoverOrg).get();
+        await Promise.all(snap.docs.map((d) => d.ref.delete()));
+      }
+    });
+
+    it("refuses with a clear message when no active agent answers the channel", async () => {
+      await agent("WhatsApp only", ["whatsapp"]);
+      await agent("Inactive Messenger", ["messenger"], "inactive");
+      const conv = await newConversation("messenger", null);
+
+      const err = await updateConversation(hctx, conv.id, { status: "ai_handling" }).catch(
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(ConflictError);
+      expect((err as ConflictError).message).toBe(noActiveAgentMessage("messenger"));
+      expect((await getConversation(hctx, conv.id)).status).toBe("needs_reply");
+    });
+
+    it("assigns the channel's active agent to a conversation that had none", async () => {
+      await agent("WhatsApp only", ["whatsapp"]);
+      const messengerAgent = await agent("Messenger sales", ["test", "messenger"]);
+      const conv = await newConversation("messenger", null);
+
+      const updated = await updateConversation(hctx, conv.id, { status: "ai_handling" });
+      expect(updated.status).toBe("ai_handling");
+      expect(updated.assignedAgentId).toBe(messengerAgent.id);
+      expect(updated.agentSessionId ?? null).toBeNull();
+    });
+
+    it("keeps an assigned agent that is still active, and replaces one that is not", async () => {
+      const first = await agent("WA one", ["whatsapp"]);
+      const second = await agent("WA two", ["whatsapp"]);
+
+      const kept = await newConversation("whatsapp", first.id);
+      const keptAfter = await updateConversation(hctx, kept.id, { status: "ai_handling" });
+      expect(keptAfter.assignedAgentId).toBe(first.id);
+      expect(keptAfter.agentSessionId).toBe("old_session");
+
+      await updateAgent(hctx, first.id, { status: "inactive" });
+      const replaced = await newConversation("whatsapp", first.id);
+      const replacedAfter = await updateConversation(hctx, replaced.id, { status: "ai_handling" });
+      expect(replacedAfter.assignedAgentId).toBe(second.id);
+      expect(replacedAfter.agentSessionId ?? null).toBeNull();
+    });
   });
 });
