@@ -25,8 +25,14 @@ const stateOf = (metric: Metric): KpiState =>
 const LEAD_SUBTEXT = `Customers who are ${LEAD_SEGMENTS.map((s) => SEGMENT_LABELS[s].toLowerCase()).join(", ")}.`;
 
 /** The six live cards. Async server component: awaits the counts (each can fail on its own). */
-export async function KpiGrid({ organizationId }: { organizationId: string }) {
-  const overview = await getOverview(organizationId);
+export async function KpiGrid({
+  organizationId,
+  initialOverview,
+}: {
+  organizationId: string;
+  initialOverview?: Awaited<ReturnType<typeof getOverview>>;
+}) {
+  const overview = initialOverview ?? (await getOverview(organizationId));
   return (
     <div className={KPI_GRID_CLASS}>
       <KpiCard
@@ -99,8 +105,14 @@ export function KpiGridSkeleton() {
 }
 
 /** Live conversation and voice call cards. Async server component. */
-export async function ActivityKpiGrid({ organizationId }: { organizationId: string }) {
-  const activity = await getActivityOverview(organizationId);
+export async function ActivityKpiGrid({
+  organizationId,
+  initialActivity,
+}: {
+  organizationId: string;
+  initialActivity?: Awaited<ReturnType<typeof getActivityOverview>>;
+}) {
+  const activity = initialActivity ?? (await getActivityOverview(organizationId));
   return (
     <div className={`${KPI_GRID_CLASS} mt-4`}>
       <KpiCard
