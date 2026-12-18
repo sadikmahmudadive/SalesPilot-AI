@@ -11,7 +11,7 @@ export default function LegalLayout({ children }: LayoutProps<"/">) {
     <div className="min-h-full bg-background">
       <header className="border-b">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-          <Link href="/login" aria-label="SalesPilot AI home">
+          <Link href="/" aria-label="SalesPilot AI home">
             <Logo size="sm" />
           </Link>
           <nav className="flex gap-4 text-sm text-muted-foreground">
