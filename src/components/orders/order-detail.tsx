@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Copy, ExternalLink, Link2, Loader2, PhoneCall, ShoppingCart, TriangleAlert } from "lucide-react";
+import {
+  Copy,
+  ExternalLink,
+  Link2,
+  Loader2,
+  PhoneCall,
+  RefreshCw,
+  ShieldAlert,
+  ShoppingCart,
+  TriangleAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PlaceholderCard } from "@/components/dashboard/placeholder-card";
 import { ActionBar } from "@/components/orders/action-bar";
 import {
+  CodRiskBadge,
   ExpiredBadge,
   OrderStatusBadge,
   PaymentStatusBadge,
@@ -31,7 +42,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { reasonText } from "@/config/order-labels";
-import { useOrder, type OrderDetail as OrderDetailData } from "@/hooks/use-orders";
+import { useCheckCodRisk, useOrder, type OrderDetail as OrderDetailData } from "@/hooks/use-orders";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTime, formatMoneyMinor } from "@/lib/format";
 import { can, type Role } from "@/lib/security/permissions";
@@ -118,9 +129,20 @@ function LinesCard({ order }: { order: OrderDetailData }) {
   );
 }
 
-function CustomerCard({ order }: { order: OrderDetailData }) {
+function CustomerCard({ order, canWrite }: { order: OrderDetailData; canWrite: boolean }) {
   const a = order.shippingAddress;
   const place = [a.area, a.district].filter(Boolean).join(", ");
+  const checkRisk = useCheckCodRisk(order.id);
+
+  async function handleCheckRisk() {
+    try {
+      await checkRisk.mutateAsync();
+      toast.success("Courier delivery history updated");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not check courier history");
+    }
+  }
+
   return (
     <SectionCard title="Customer and delivery">
       <dl className="space-y-2">
@@ -144,13 +166,42 @@ function CustomerCard({ order }: { order: OrderDetailData }) {
         {a.note ? <Row label="Delivery note">{a.note}</Row> : null}
         {order.notes ? <Row label="Internal notes">{order.notes}</Row> : null}
       </dl>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">COD Risk:</span>
+          {order.codRisk ? (
+            <CodRiskBadge risk={order.codRisk} />
+          ) : (
+            <span className="text-xs text-muted-foreground">Not checked yet</span>
+          )}
+        </div>
+        {canWrite && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleCheckRisk}
+            disabled={checkRisk.isPending}
+          >
+            {checkRisk.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+            )}
+            {order.codRisk ? "Recheck history" : "Check courier history"}
+          </Button>
+        )}
+      </div>
     </SectionCard>
   );
 }
 
-function PaymentCard({ order }: { order: OrderDetailData }) {
+function PaymentCard({ order, canWrite }: { order: OrderDetailData; canWrite: boolean }) {
   const [generating, setGenerating] = useState(false);
   const [paymentLink, setPaymentLink] = useState<string | null>(null);
+  const [advanceLink, setAdvanceLink] = useState<string | null>(null);
+  const [generatingAdvance, setGeneratingAdvance] = useState(false);
 
   const holding =
     order.holdExpiresAt !== null &&
@@ -160,6 +211,43 @@ function PaymentCard({ order }: { order: OrderDetailData }) {
     order.paymentMethod === "online" &&
     order.status === "confirmed" &&
     (order.paymentStatus === "awaiting_payment" || order.paymentStatus === "failed");
+
+  const canRequestDeliveryAdvance =
+    canWrite &&
+    order.paymentMethod === "cod" &&
+    !order.deliveryAdvancePaid &&
+    order.deliveryChargeMinor > 0 &&
+    (order.status === "draft" || order.status === "confirmed");
+
+  const isRiskyCod = order.codRisk?.level === "high" || order.codRisk?.level === "medium";
+
+  const handleGenerateAdvance = async () => {
+    setGeneratingAdvance(true);
+    try {
+      const res = await fetch(`/api/orders/${order.id}/payment-link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ purpose: "delivery_advance" }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || "Failed to create delivery advance link");
+      setAdvanceLink(json.data.url);
+      await navigator.clipboard.writeText(json.data.url);
+      toast.success("Delivery advance link generated and copied");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to generate link");
+    } finally {
+      setGeneratingAdvance(false);
+    }
+  };
+
+  const handleCopyBanglishRequest = async () => {
+    if (!advanceLink) return;
+    const charge = formatMoneyMinor(order.deliveryChargeMinor);
+    const msg = `Assalamu alaikum! Apnar order #${order.orderNumber} confirm korar jonno delivery charge (${charge}) advance bKash/online e pay korun: ${advanceLink}`;
+    await navigator.clipboard.writeText(msg);
+    toast.success("Banglish bKash request copied");
+  };
 
   const handleGenerateLink = async () => {
     setGenerating(true);
@@ -270,6 +358,62 @@ function PaymentCard({ order }: { order: OrderDetailData }) {
             </p>
           )}
         </div>
+      ) : order.paymentMethod === "cod" ? (
+        <div className="mt-4 pt-3 border-t border-border/40 space-y-2.5">
+          {order.deliveryAdvancePaid ? (
+            <p className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              Delivery charge advance ({formatMoneyMinor(order.deliveryChargeMinor)}) paid online.
+            </p>
+          ) : canRequestDeliveryAdvance ? (
+            <div className="space-y-2">
+              {isRiskyCod && (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                  <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    COD return risk detected. You can ask the customer to pay the delivery charge (
+                    {formatMoneyMinor(order.deliveryChargeMinor)}) in advance via bKash.
+                  </span>
+                </div>
+              )}
+
+              {advanceLink ? (
+                <div className="p-3 rounded-xl bg-muted/50 border border-border/50 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-foreground">
+                      Delivery Advance Link ({formatMoneyMinor(order.deliveryChargeMinor)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyBanglishRequest}
+                      className="inline-flex items-center gap-1 text-primary hover:underline font-medium cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Copy WhatsApp msg
+                    </button>
+                  </div>
+                  <p className="text-xs font-mono text-muted-foreground break-all bg-background p-2 rounded-lg border">
+                    {advanceLink}
+                  </p>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={isRiskyCod ? "default" : "outline"}
+                  onClick={handleGenerateAdvance}
+                  disabled={generatingAdvance}
+                  className="w-full"
+                >
+                  {generatingAdvance ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Link2 className="size-3.5" aria-hidden="true" />
+                  )}
+                  Request delivery advance ({formatMoneyMinor(order.deliveryChargeMinor)}) via bKash
+                </Button>
+              )}
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </SectionCard>
   );
@@ -345,6 +489,7 @@ export function OrderDetailView({ id, role }: { id: string; role: Role }) {
           <span className="flex flex-wrap items-center gap-2">
             <OrderStatusBadge status={order.status} />
             <PaymentStatusBadge status={order.paymentStatus} />
+            <CodRiskBadge risk={order.codRisk} />
             {order.expired ? <ExpiredBadge /> : null}
             <span>
               Created {formatDateTime(order.createdAt)} by{" "}
@@ -386,8 +531,8 @@ export function OrderDetailView({ id, role }: { id: string; role: Role }) {
       <div className="space-y-4">
         <LinesCard order={order} />
         <div className="grid gap-4 lg:grid-cols-2">
-          <CustomerCard order={order} />
-          <PaymentCard order={order} />
+          <CustomerCard order={order} canWrite={canWrite} />
+          <PaymentCard order={order} canWrite={canWrite} />
         </div>
         <ShipmentCard
           order={order}

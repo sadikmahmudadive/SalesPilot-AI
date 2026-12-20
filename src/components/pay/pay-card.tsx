@@ -56,11 +56,31 @@ export function PayCard({ payment }: PayCardProps) {
             </div>
           )}
           <div className="flex justify-between items-baseline pt-2 border-t border-border/40">
-            <span className="font-semibold text-base text-foreground">Total Amount</span>
+            <span className="font-semibold text-base text-foreground">
+              {payment.purpose === "delivery_advance" ? "Delivery Advance Due" : "Total Amount"}
+            </span>
             <span className="font-mono font-bold text-xl text-primary">
-              {formatMoneyMinor(payment.totalMinor)}
+              {formatMoneyMinor(
+                payment.purpose === "delivery_advance"
+                  ? (payment.payableAmountMinor ?? payment.deliveryChargeMinor)
+                  : payment.totalMinor,
+              )}
             </span>
           </div>
+          {payment.purpose === "delivery_advance" && (
+            <div className="flex justify-between text-xs text-muted-foreground pt-1">
+              <span>Remaining Cash on Delivery</span>
+              <span className="font-mono">
+                {formatMoneyMinor(
+                  Math.max(
+                    0,
+                    payment.totalMinor -
+                      (payment.payableAmountMinor ?? payment.deliveryChargeMinor),
+                  ),
+                )}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Expiry / Status Alert */}

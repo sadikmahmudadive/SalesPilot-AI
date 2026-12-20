@@ -8,7 +8,7 @@ import { listGatewayAccounts } from "@/repositories/integrations";
 import { orderRepo } from "@/repositories/orders";
 import { createPaymentLink as saveLink, getPaymentLink as readLink } from "@/repositories/payments";
 import type { OrderLine } from "@/schemas/order";
-import type { PublicPaymentView } from "@/schemas/payment";
+import type { PaymentLinkPurpose, PublicPaymentView } from "@/schemas/payment";
 import { getOrderSettings } from "@/services/orders/settings";
 
 function hashToken(token: string): string {
@@ -28,28 +28,54 @@ export interface PaymentLinkResult {
   token: string;
   url: string;
   expiresAt: Date;
+  purpose: PaymentLinkPurpose;
+  amountMinor: number;
 }
 
 /**
- * Creates a public payment link for a confirmed online order.
+ * Creates a public payment link for a confirmed online order, or a delivery-charge
+ * advance link for a draft/confirmed COD order.
  */
 export async function createPaymentLink(
   organizationId: string,
   orderId: string,
   appUrl: string,
+  options?: { purpose?: PaymentLinkPurpose },
 ): Promise<PaymentLinkResult> {
+  const purpose: PaymentLinkPurpose = options?.purpose ?? "full";
   const order = await orderRepo.get(organizationId, orderId);
   if (!order) throw new NotFoundError("Order not found");
 
-  if (order.status !== "confirmed") {
-    throw new ValidationError(
-      undefined,
-      `Payment links can only be generated for confirmed orders (current status: ${order.status})`,
-    );
-  }
+  if (purpose === "delivery_advance") {
+    if (order.status !== "draft" && order.status !== "confirmed") {
+      throw new ValidationError(
+        undefined,
+        `Delivery advance links can only be generated for draft or confirmed orders (current status: ${order.status})`,
+      );
+    }
+    if (order.paymentMethod !== "cod") {
+      throw new ValidationError(
+        undefined,
+        "Delivery charge advance links are only needed for cash on delivery orders",
+      );
+    }
+    if (order.deliveryAdvancePaid) {
+      throw new ValidationError(undefined, "Delivery charge advance has already been paid");
+    }
+    if (order.deliveryChargeMinor <= 0) {
+      throw new ValidationError(undefined, "This order has no delivery charge to collect in advance");
+    }
+  } else {
+    if (order.status !== "confirmed") {
+      throw new ValidationError(
+        undefined,
+        `Payment links can only be generated for confirmed orders (current status: ${order.status})`,
+      );
+    }
 
-  if (order.paymentMethod === "cod") {
-    throw new ValidationError(undefined, "Cash on delivery orders do not require a payment link");
+    if (order.paymentMethod === "cod") {
+      throw new ValidationError(undefined, "Cash on delivery orders do not require a payment link");
+    }
   }
 
   if (order.paymentStatus === "paid" || order.paymentStatus === "cod_collected") {
@@ -64,6 +90,7 @@ export async function createPaymentLink(
     expiresAtDate = new Date(Date.now() + settings.paymentHoldHours * 60 * 60 * 1000);
   }
 
+  const amountMinor = purpose === "delivery_advance" ? order.deliveryChargeMinor : order.totalMinor;
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashToken(token);
 
@@ -71,6 +98,8 @@ export async function createPaymentLink(
     tokenHash,
     organizationId,
     orderId,
+    purpose,
+    amountMinor,
     expiresAt: Timestamp.fromDate(expiresAtDate),
     createdAt: Timestamp.now(),
   });
@@ -82,6 +111,8 @@ export async function createPaymentLink(
     token,
     url,
     expiresAt: expiresAtDate,
+    purpose,
+    amountMinor,
   };
 }
 
@@ -116,8 +147,18 @@ export async function resolvePaymentLink(token: string): Promise<PublicPaymentVi
       isDefault: a.isDefault,
     }));
 
+  const purpose: PaymentLinkPurpose = link.purpose ?? "full";
+  const payableAmountMinor =
+    purpose === "delivery_advance" && typeof link.amountMinor === "number"
+      ? link.amountMinor
+      : order.totalMinor;
+
   let status: PublicPaymentView["status"] = "awaiting_payment";
-  if (order.paymentStatus === "paid" || order.paymentStatus === "cod_collected") {
+  if (
+    order.paymentStatus === "paid" ||
+    order.paymentStatus === "cod_collected" ||
+    (purpose === "delivery_advance" && order.deliveryAdvancePaid)
+  ) {
     status = "paid";
   } else if (order.status === "cancelled") {
     status = "cancelled";
@@ -138,6 +179,8 @@ export async function resolvePaymentLink(token: string): Promise<PublicPaymentVi
     deliveryChargeMinor: order.deliveryChargeMinor,
     discountMinor: order.discountMinor,
     totalMinor: order.totalMinor,
+    purpose,
+    payableAmountMinor,
     currency: "BDT",
     status,
     availableGateways,

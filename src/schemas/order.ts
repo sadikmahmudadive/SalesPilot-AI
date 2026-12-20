@@ -13,6 +13,7 @@ import { isValidIdSegment } from "@/lib/ids";
 import { normalizePhone } from "@/lib/phone";
 
 import { phoneInputSchema } from "./customer";
+import type { CodRiskSummary } from "./cod-risk";
 import type { OrderShipment } from "./courier";
 
 export const MAX_ORDER_LINES = 20;
@@ -269,6 +270,8 @@ export interface Order {
   refund: { reason: string; at: string; by: string } | null;
   allowUnpaidReason: string | null;
   shipment?: OrderShipment | null;
+  codRisk?: CodRiskSummary | null;
+  deliveryAdvancePaid?: boolean;
 }
 
 export interface OrderEvent {
