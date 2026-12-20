@@ -86,6 +86,22 @@ describe("prompt assembly", () => {
     expect(prompt).toMatch(/banglish/i);
     expect(prompt).toMatch(/customer/i);
     expect(prompt).toMatch(/product names/i);
+    expect(prompt).toMatch(/price koto/i);
+    expect(prompt).toMatch(/COD hobe/i);
+  });
+
+  it("omits Banglish commerce examples when the agent only supports English", () => {
+    const agent = makeAgent({
+      languages: ["en"],
+    });
+
+    const prompt = buildSystemPrompt({
+      agent,
+      organizationName: "ShopBD",
+      now: new Date("2026-11-09T10:00:00.000Z"),
+    });
+
+    expect(prompt).not.toMatch(/price koto/i);
   });
 
   it("renders date for Asia/Dhaka (UTC instant after 18:00 UTC shifts to next day)", () => {

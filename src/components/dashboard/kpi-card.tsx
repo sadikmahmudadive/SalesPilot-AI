@@ -2,11 +2,13 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import { PlaceholderCard } from "@/components/dashboard/placeholder-card";
+import { LocalizedText } from "@/components/shared/localized-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCount } from "@/lib/format";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 export type KpiState =
   /** A real number. Shown as a count unless the card has a `format`. */
@@ -20,6 +22,7 @@ interface KpiCardProps {
   /** Unique within the page; used to label the region. */
   id: string;
   title: string;
+  titleKey?: MessageKey;
   icon: LucideIcon;
   state: KpiState;
   /** One line under the value, e.g. what the number counts. */
@@ -27,6 +30,7 @@ interface KpiCardProps {
   /** List page this number comes from. Only used for real values and errors. */
   href?: string;
   linkLabel?: string;
+  linkLabelKey?: MessageKey;
   /** How a real value is written. Defaults to a plain count (`formatCount`). */
   format?: (value: number) => string;
 }
@@ -38,11 +42,13 @@ interface KpiCardProps {
 export function KpiCard({
   id,
   title,
+  titleKey,
   icon: Icon,
   state,
   subtext,
   href,
   linkLabel,
+  linkLabelKey,
   format = formatCount,
 }: KpiCardProps) {
   const titleId = `${id}-title`;
@@ -75,7 +81,7 @@ export function KpiCard({
         <CardContent className="flex h-full flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id={titleId} className="text-sm font-medium text-muted-foreground">
-              {title}
+              {titleKey ? <LocalizedText k={titleKey} fallback={title} /> : title}
             </h2>
             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </div>
@@ -96,7 +102,7 @@ export function KpiCard({
           {href && linkLabel ? (
             <Button variant="link" size="sm" className="mt-auto h-auto justify-start p-0" asChild>
               <Link href={href} prefetch={false}>
-                {linkLabel}
+                {linkLabelKey ? <LocalizedText k={linkLabelKey} fallback={linkLabel} /> : linkLabel}
               </Link>
             </Button>
           ) : null}

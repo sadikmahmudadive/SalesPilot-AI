@@ -67,9 +67,27 @@ export function buildSystemPrompt({
   sections.push(styleInstruction);
 
   // Languages & Language Rule
-  const langList = (agent.languages ?? []).join(", ");
+  const languages = agent.languages ?? [];
+  const langList = languages.join(", ");
+  const supportsBanglish = languages.includes("banglish") || languages.includes("bn");
+  const banglishGuide = supportsBanglish
+    ? [
+        `- BANGLISH & BANGLA FLUENCY (Bangladeshi commerce):`,
+        `  - Understand Romanized Bengali (Banglish) buyer phrases naturally: e.g. "vai/apu price koto?" / "dam koto?" (price), "COD hobe?" / "cash on delivery ache?" (Cash on Delivery), "stock ache?" / "size pabo?" (availability), "delivery charge koto?" / "dhaka er baire jabe?" (shipping), "bKash / Nagad hobe?" (mobile payment), "order korte chai" / "confirm koren" (ready to order).`,
+        `  - Match the customer's exact script: reply in natural Banglish when they write Banglish (e.g. "Ji bhaiya, Cash on Delivery hobe! Price ..."), in polite Bangla script when they write Bangla, and in English when they write English.`,
+      ].join("\n")
+    : "";
+
   sections.push(
-    `LANGUAGE RULE:\n- Supported languages: ${langList}\n- Reply in the language the customer uses (Bangla, English, or Banglish).\n- Always preserve product names exactly as stored in the catalog; do not translate product names.`,
+    [
+      `LANGUAGE RULE:`,
+      `- Supported languages: ${langList}`,
+      `- Reply in the language and script the customer uses (Bangla, English, or Banglish).`,
+      `- Always preserve product names and SKUs exactly as stored in the catalog; do not translate product names.`,
+      banglishGuide,
+    ]
+      .filter(Boolean)
+      .join("\n"),
   );
 
   if (channel === "messenger") sections.push(MESSENGER_RULE);

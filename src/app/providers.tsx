@@ -3,12 +3,15 @@
 import { ThemeProvider } from "next-themes";
 
 import { Toaster } from "@/components/ui/sonner";
+import { I18nProvider } from "@/lib/i18n/context";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      {children}
-      <Toaster position="top-center" />
+      <I18nProvider>
+        {children}
+        <Toaster position="top-center" />
+      </I18nProvider>
     </ThemeProvider>
   );
 }

@@ -21,6 +21,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, apiFetch } from "@/lib/api/client";
+import { useLocale } from "@/lib/i18n/context";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 import type { SetupStatus } from "@/services/dashboard/setup-status-model";
 
@@ -32,48 +34,44 @@ interface SetupChecklistProps {
 
 interface ChecklistStep {
   id: keyof SetupStatus;
-  title: string;
-  description: string;
+  titleKey: MessageKey;
+  descKey: MessageKey;
+  ctaKey: MessageKey;
   href: string;
-  cta: string;
   icon: typeof MessageCircle;
 }
 
 const STEPS: readonly ChecklistStep[] = [
   {
     id: "channelConnected",
-    title: "Connect WhatsApp or your Facebook Page",
-    description:
-      "Link your WhatsApp Business number or Facebook Page so customer messages land in your Unified Inbox.",
+    titleKey: "setup.step.channelConnected.title",
+    descKey: "setup.step.channelConnected.desc",
+    ctaKey: "setup.step.channelConnected.cta",
     href: "/integrations",
-    cta: "Connect channel",
     icon: MessageCircle,
   },
   {
     id: "hasProducts",
-    title: "Add products, or import them from CSV or a Facebook catalog",
-    description:
-      "Add your catalog items with prices and stock counts so your AI agent gives accurate answers.",
+    titleKey: "setup.step.hasProducts.title",
+    descKey: "setup.step.hasProducts.desc",
+    ctaKey: "setup.step.hasProducts.cta",
     href: "/products/new",
-    cta: "Add products",
     icon: PackagePlus,
   },
   {
     id: "hasAgent",
-    title: "Create an AI agent from a template",
-    description:
-      "Start with a Retail, Wholesale, or Support template and customize your brand tone in seconds.",
+    titleKey: "setup.step.hasAgent.title",
+    descKey: "setup.step.hasAgent.desc",
+    ctaKey: "setup.step.hasAgent.cta",
     href: "/agents/new",
-    cta: "Create agent",
     icon: Bot,
   },
   {
     id: "hasTestMessage",
-    title: "Send a test message to yourself",
-    description:
-      "Try a simulated customer conversation in the agent test console or reply in your inbox.",
+    titleKey: "setup.step.hasTestMessage.title",
+    descKey: "setup.step.hasTestMessage.desc",
+    ctaKey: "setup.step.hasTestMessage.cta",
     href: "/agents",
-    cta: "Send test message",
     icon: Send,
   },
 ];
@@ -84,6 +82,7 @@ export function SetupChecklist({
   canLoadDemo,
 }: SetupChecklistProps) {
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [loadingDemo, setLoadingDemo] = useState(false);
 
   const completedCount = STEPS.filter((s) => status[s.id]).length;
@@ -96,11 +95,10 @@ export function SetupChecklist({
       await apiFetch<{ demo: { alreadyLoaded: boolean } }>("/api/dashboard/demo-data", {
         method: "POST",
       });
-      toast.success("Demo data loaded — explore Inbox, Products, and Orders!");
+      toast.success(t("setup.demo.success"));
       router.refresh();
     } catch (err) {
-      const msg =
-        err instanceof ApiError ? err.message : "Could not load demo data. Please try again.";
+      const msg = err instanceof ApiError ? err.message : t("setup.demo.error");
       toast.error(msg);
     } finally {
       setLoadingDemo(false);
@@ -114,14 +112,14 @@ export function SetupChecklist({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="text-lg">
-                Get {organizationName} ready in 10 minutes
+                {locale === "bn"
+                  ? `${organizationName} — ${t("setup.titleSuffix")}`
+                  : `${t("setup.titlePrefix")} ${organizationName} ${t("setup.titleSuffix")}`}
               </CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Complete these four steps to start answering customers automatically.
-              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("setup.subtitle")}</p>
             </div>
             <Badge variant="secondary" className="tabular-nums">
-              {completedCount} of {STEPS.length} done
+              {completedCount} {t("setup.of")} {STEPS.length} {t("setup.doneSuffix")}
             </Badge>
           </div>
           <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -161,11 +159,11 @@ export function SetupChecklist({
                           done && "text-muted-foreground line-through",
                         )}
                       >
-                        {step.title}
+                        {t(step.titleKey)}
                       </p>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {step.description}
+                      {t(step.descKey)}
                     </p>
                   </div>
                 </div>
@@ -177,7 +175,7 @@ export function SetupChecklist({
                   asChild
                 >
                   <Link href={step.href} prefetch={false}>
-                    {done ? "Open" : step.cta}
+                    {done ? t("setup.open") : t(step.ctaKey)}
                     <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </Button>
@@ -193,13 +191,10 @@ export function SetupChecklist({
             <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-brand/15 text-brand">
               <Sparkles className="size-4.5" aria-hidden="true" />
             </div>
-            <CardTitle className="text-base">Want to try it before connecting?</CardTitle>
+            <CardTitle className="text-base">{t("setup.demo.title")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-muted-foreground">
-            <p className="leading-relaxed">
-              Load realistic sample products, customers, WhatsApp &amp; Messenger threads, and
-              orders so you can test the Unified Inbox and Order flow right away.
-            </p>
+            <p className="leading-relaxed">{t("setup.demo.desc")}</p>
             <Button
               type="button"
               onClick={handleLoadDemoData}
@@ -209,19 +204,17 @@ export function SetupChecklist({
               {loadingDemo ? (
                 <>
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  Loading demo data…
+                  {t("setup.demo.loading")}
                 </>
               ) : (
                 <>
                   <Database className="size-4" aria-hidden="true" />
-                  Load demo data
+                  {t("setup.demo.button")}
                 </>
               )}
             </Button>
             {!canLoadDemo && (
-              <p className="text-xs text-muted-foreground">
-                Ask a workspace owner or admin to load demo data.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("setup.demo.permissionNote")}</p>
             )}
           </CardContent>
         </Card>
@@ -229,14 +222,11 @@ export function SetupChecklist({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              What happens next
+              {t("setup.next.title")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-            <p>
-              As soon as you add products, load demo data, or receive your first message, this
-              page automatically switches to your live business overview.
-            </p>
+            <p>{t("setup.next.desc")}</p>
           </CardContent>
         </Card>
       </div>
