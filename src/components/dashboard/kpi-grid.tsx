@@ -38,56 +38,68 @@ export async function KpiGrid({
       <KpiCard
         id="kpi-customers"
         title="Customers"
+        titleKey="kpi.customers"
         icon={Users}
         state={stateOf(overview.customers)}
         subtext="All customers in your organization."
         href="/customers"
         linkLabel="View customers"
+        linkLabelKey="kpi.link.customers"
       />
       <KpiCard
         id="kpi-leads"
         title="Leads"
+        titleKey="kpi.leads"
         icon={UserPlus}
         state={stateOf(overview.leads)}
         subtext={LEAD_SUBTEXT}
         href="/customers"
         linkLabel="View all customers"
+        linkLabelKey="kpi.link.leads"
       />
       <KpiCard
         id="kpi-products"
         title="Products"
+        titleKey="kpi.products"
         icon={Boxes}
         state={stateOf(overview.products)}
         subtext="Not archived (includes drafts)."
         href="/products"
         linkLabel="View products"
+        linkLabelKey="kpi.link.products"
       />
       <KpiCard
         id="kpi-low-stock"
         title="Low stock"
+        titleKey="kpi.lowStock"
         icon={TriangleAlert}
         state={stateOf(overview.lowStock)}
         subtext={`Stock units (variants) with ${LOW_STOCK_THRESHOLD} or fewer available, including never-stocked units.`}
         href="/inventory?lowStock=true"
         linkLabel="View low stock"
+        linkLabelKey="kpi.link.lowStock"
       />
       <KpiCard
         id="kpi-orders-today"
         title="Orders today"
+        titleKey="kpi.ordersToday"
         icon={ShoppingCart}
         state={stateOf(overview.ordersToday)}
         subtext="Placed since midnight (Dhaka time), not counting drafts or cancelled orders."
         href="/orders"
         linkLabel="View orders"
+        linkLabelKey="kpi.link.orders"
       />
       <KpiCard
         id="kpi-revenue-month"
         title="Revenue this month (paid + COD collected)"
+        titleKey="kpi.revenueMonth"
         icon={Banknote}
         state={stateOf(overview.revenueMonthMinor)}
         subtext="Orders created this month (Dhaka time) whose payment has been received."
         href="/orders"
         linkLabel="View orders"
+        linkLabelKey="kpi.link.orders"
         format={formatMoneyMinor}
       />
     </div>
@@ -118,20 +130,24 @@ export async function ActivityKpiGrid({
       <KpiCard
         id="kpi-conversations"
         title="Conversations"
+        titleKey="kpi.conversations"
         icon={MessageSquare}
         state={stateOf(activity.conversations)}
         subtext="Customer threads across WhatsApp and inbox channels."
         href="/inbox"
         linkLabel="View inbox"
+        linkLabelKey="kpi.link.inbox"
       />
       <KpiCard
         id="kpi-voice"
         title="Voice calls"
+        titleKey="kpi.voiceCalls"
         icon={Phone}
         state={stateOf(activity.voiceCalls)}
         subtext="AI and telephony calls placed or received."
         href="/voice"
         linkLabel="View voice calls"
+        linkLabelKey="kpi.link.voice"
       />
     </div>
   );
