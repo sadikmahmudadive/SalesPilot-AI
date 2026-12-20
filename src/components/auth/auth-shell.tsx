@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Brand } from "@/components/shared/logo";
 
 export { Brand };
@@ -15,6 +17,14 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <main className="flex flex-col items-center justify-center gap-8 px-5 py-10 sm:px-8">
         <Brand className="lg:hidden" />
         <div className="w-full max-w-sm">{children}</div>
+        <nav aria-label="Legal" className="flex gap-4 text-xs text-muted-foreground">
+          <Link href="/privacy" className="hover:text-foreground">
+            Privacy Policy
+          </Link>
+          <Link href="/data-deletion" className="hover:text-foreground">
+            Data deletion
+          </Link>
+        </nav>
       </main>
       <aside
         aria-label="About SalesPilot AI"

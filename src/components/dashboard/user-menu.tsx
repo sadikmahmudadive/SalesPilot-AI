@@ -14,6 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSignOut } from "@/hooks/use-sign-out";
+import { useLocale } from "@/lib/i18n/context";
+import { roleLabel } from "@/lib/i18n/messages";
 import { initialsFor } from "@/lib/initials";
 import { ROLE_LABELS, type Role } from "@/lib/security/permissions";
 
@@ -25,6 +27,7 @@ interface UserMenuProps {
 
 export function UserMenu({ email, displayName, role }: UserMenuProps) {
   const { signOut, pending } = useSignOut();
+  const { locale, t } = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -33,7 +36,7 @@ export function UserMenu({ email, displayName, role }: UserMenuProps) {
           variant="ghost"
           size="icon"
           className="rounded-full"
-          aria-label="Account menu"
+          aria-label={t("userMenu.accountMenu")}
         >
           <Avatar size="default">
             <AvatarFallback className="text-xs font-medium">
@@ -48,18 +51,22 @@ export function UserMenu({ email, displayName, role }: UserMenuProps) {
             <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
           )}
           <span className="truncate text-xs text-muted-foreground">
-            {email ?? "No email on file"}
+            {email ?? t("userMenu.noEmail")}
           </span>
-          <span className="text-xs text-muted-foreground">Role: {ROLE_LABELS[role]}</span>
+          <span className="text-xs text-muted-foreground">
+            {t("userMenu.role")}: {roleLabel(locale, role, ROLE_LABELS[role])}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/settings">
-            <Settings aria-hidden="true" /> Settings
+            <Settings aria-hidden="true" /> {t("userMenu.settings")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={pending}
+          // Sign-out revokes the user's refresh tokens, so it ends every device's session.
+          title="Signs you out on all devices"
           // Keep the menu mounted while the request runs so the spinner is visible.
           onSelect={(event) => {
             event.preventDefault();
@@ -71,7 +78,7 @@ export function UserMenu({ email, displayName, role }: UserMenuProps) {
           ) : (
             <LogOut aria-hidden="true" />
           )}
-          {pending ? "Signing out..." : "Sign out"}
+          {pending ? t("userMenu.signingOut") : t("userMenu.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

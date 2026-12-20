@@ -8,6 +8,8 @@ import { Brand, BrandMark } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isNavActive, type NavItem } from "@/config/nav";
+import { useLocale } from "@/lib/i18n/context";
+import { navLabel } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
 interface SidebarNavProps {
@@ -29,10 +31,13 @@ function NavLink({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  const { locale, t } = useLocale();
+  const label = navLabel(locale, item.href, item.label);
   const Icon = item.icon;
   const link = (
     <Link
       href={item.href}
+      prefetch={false}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
@@ -45,10 +50,10 @@ function NavLink({
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
+      <span className={cn("truncate", collapsed && "sr-only")}>{label}</span>
       {item.phase !== undefined && !collapsed && (
         <span className="ml-auto rounded-full border px-1.5 py-px text-[0.65rem] leading-4 font-normal text-muted-foreground">
-          Soon
+          {t("nav.soon")}
         </span>
       )}
       {item.phase !== undefined && collapsed && <span className="sr-only">(coming soon)</span>}
@@ -60,7 +65,7 @@ function NavLink({
     <Tooltip>
       <TooltipTrigger asChild>{link}</TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>
-        {item.label}
+        {label}
       </TooltipContent>
     </Tooltip>
   );
@@ -114,7 +119,10 @@ export function DesktopSidebar({ items, collapsed, animate, onToggle }: DesktopS
         )}
       >
         {collapsed ? (
-          <BrandMark size="sm" />
+          <>
+            <BrandMark size="sm" />
+            <span className="sr-only">SalesPilot AI</span>
+          </>
         ) : (
           <Brand />
         )}
