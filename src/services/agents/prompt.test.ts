@@ -90,6 +90,27 @@ describe("prompt assembly", () => {
     expect(prompt).toMatch(/COD hobe/i);
   });
 
+  it("includes handoff rules for angry customers, discount requests, and low confidence", () => {
+    const prompt = buildSystemPrompt({
+      agent: makeAgent({
+        escalation: {
+          keywords: ["refund", "complaint"],
+          onMissingInfo: true,
+          onAngryCustomer: true,
+          onDiscountRequest: true,
+        },
+      }),
+      organizationName: "ShopBD",
+      now: new Date("2026-11-09T10:00:00.000Z"),
+    });
+
+    expect(prompt).toContain("HANDOFF RULES (ESCALATION):");
+    expect(prompt).toMatch(/ANGRY OR UPSET CUSTOMER/);
+    expect(prompt).toMatch(/DISCOUNT OR BARGAINING/);
+    expect(prompt).toMatch(/LOW CONFIDENCE/);
+    expect(prompt).toContain("refund, complaint");
+  });
+
   it("omits Banglish commerce examples when the agent only supports English", () => {
     const agent = makeAgent({
       languages: ["en"],

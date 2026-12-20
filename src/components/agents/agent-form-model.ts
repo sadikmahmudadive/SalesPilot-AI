@@ -11,6 +11,7 @@ import {
   type AgentInput,
   type AgentLanguage,
   type AgentPatch,
+  type AgentReplyMode,
   type AgentRole,
   type AgentStatus,
   type ResponseStyle,
@@ -33,11 +34,14 @@ export interface AgentFormValues {
   channels: AgentChannel[];
   escalationKeywords: string[];
   escalationOnMissingInfo: boolean;
+  escalationOnAngryCustomer: boolean;
+  escalationOnDiscountRequest: boolean;
   escalationMaxTurnsBeforeHandover: string;
   limitsMaxTurnsPerSession: number;
   limitsMaxToolCallsPerTurn: number;
   limitsMaxOutputTokens: number;
   responseStyle: ResponseStyle;
+  replyMode: AgentReplyMode;
   model: string;
 }
 
@@ -56,11 +60,14 @@ export const DEFAULT_AGENT_FORM_VALUES: AgentFormValues = {
   channels: ["test"],
   escalationKeywords: [],
   escalationOnMissingInfo: true,
+  escalationOnAngryCustomer: true,
+  escalationOnDiscountRequest: true,
   escalationMaxTurnsBeforeHandover: "",
   limitsMaxTurnsPerSession: DEFAULT_LIMITS.maxTurnsPerSession,
   limitsMaxToolCallsPerTurn: DEFAULT_LIMITS.maxToolCallsPerTurn,
   limitsMaxOutputTokens: DEFAULT_LIMITS.maxOutputTokens,
   responseStyle: "concise",
+  replyMode: "draft",
   model: "",
 };
 
@@ -81,6 +88,8 @@ export function agentToFormValues(agent: Agent): AgentFormValues {
     channels: [...agent.channels],
     escalationKeywords: [...agent.escalation.keywords],
     escalationOnMissingInfo: agent.escalation.onMissingInfo,
+    escalationOnAngryCustomer: agent.escalation.onAngryCustomer ?? true,
+    escalationOnDiscountRequest: agent.escalation.onDiscountRequest ?? true,
     escalationMaxTurnsBeforeHandover:
       agent.escalation.maxTurnsBeforeHandover !== undefined
         ? String(agent.escalation.maxTurnsBeforeHandover)
@@ -89,6 +98,7 @@ export function agentToFormValues(agent: Agent): AgentFormValues {
     limitsMaxToolCallsPerTurn: agent.limits.maxToolCallsPerTurn,
     limitsMaxOutputTokens: agent.limits.maxOutputTokens,
     responseStyle: agent.responseStyle,
+    replyMode: agent.replyMode ?? "auto",
     model: agent.model ?? "",
   };
 }
@@ -170,6 +180,8 @@ export function prepareAgentBody(values: AgentFormValues): AgentInput {
     escalation: {
       keywords: values.escalationKeywords.map((k) => k.trim()).filter((k) => k.length > 0),
       onMissingInfo: values.escalationOnMissingInfo,
+      onAngryCustomer: values.escalationOnAngryCustomer,
+      onDiscountRequest: values.escalationOnDiscountRequest,
       ...(escalationMaxTurns !== undefined && !Number.isNaN(escalationMaxTurns)
         ? { maxTurnsBeforeHandover: escalationMaxTurns }
         : {}),
@@ -180,6 +192,7 @@ export function prepareAgentBody(values: AgentFormValues): AgentInput {
       maxOutputTokens: Number(values.limitsMaxOutputTokens),
     },
     responseStyle: values.responseStyle,
+    replyMode: values.replyMode,
     ...(values.model.trim() ? { model: values.model.trim() } : {}),
   };
 
@@ -194,6 +207,7 @@ const SCALAR_KEYS = [
   "personality",
   "instructions",
   "responseStyle",
+  "replyMode",
 ] as const;
 
 const WHOLE_KEYS = [

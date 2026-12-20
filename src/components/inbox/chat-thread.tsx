@@ -58,7 +58,7 @@ export function ChatThread({
   isLoading: boolean;
   canWrite: boolean;
   onSendMessage: (text: string) => Promise<void>;
-  onUpdateStatus: (patch: { status?: Conversation["status"] }) => Promise<void>;
+  onUpdateStatus: (patch: { status?: Conversation["status"]; draftReply?: string | null }) => Promise<void>;
   isSending: boolean;
   isUpdating?: boolean;
   showDetails?: boolean;
@@ -67,10 +67,21 @@ export function ChatThread({
 }) {
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastLoadedDraftKey = useRef<string | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, conversation?.id]);
+
+  // Pre-fill the composer when opening a conversation that has a new AI draft reply.
+  useEffect(() => {
+    if (!conversation?.id || !conversation.draftReply) return;
+    const key = `${conversation.id}:${conversation.draftReply}`;
+    if (lastLoadedDraftKey.current !== key) {
+      lastLoadedDraftKey.current = key;
+      setInputText(conversation.draftReply);
+    }
+  }, [conversation?.id, conversation?.draftReply]);
 
   const handleSend = async () => {
     const text = inputText.trim();
@@ -340,6 +351,43 @@ export function ChatThread({
 
       {/* Reply Composer */}
       <div className="p-3.5 sm:p-4 border-t border-border/60 bg-card space-y-2.5">
+        {conversation.draftReply && canWrite ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-brand/10 border border-brand/30 text-xs">
+            <div className="flex items-center gap-2 text-foreground">
+              <Sparkles className="size-4 shrink-0 text-brand" aria-hidden="true" />
+              <span>
+                <strong>AI Draft Ready</strong> — review or edit below, then press Send.
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {inputText !== conversation.draftReply && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => setInputText(conversation.draftReply ?? "")}
+                >
+                  Load draft
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2 text-xs text-muted-foreground"
+                disabled={isUpdating}
+                onClick={() => {
+                  if (inputText === conversation.draftReply) setInputText("");
+                  void onUpdateStatus({ draftReply: null });
+                }}
+              >
+                Discard
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {isAiActive ? (
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/25 text-violet-700 dark:text-violet-300 text-xs">
             <AlertCircle className="size-4 shrink-0" />

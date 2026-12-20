@@ -16,6 +16,7 @@ import { AGENT_LANGUAGE_OPTIONS, AGENT_ROLE_OPTIONS } from "@/config/agent-label
 import type {
   AgentChannel,
   AgentLanguage,
+  AgentReplyMode,
   AgentRole,
   AgentStatus,
   ResponseStyle,
@@ -334,16 +335,40 @@ export function AgentFormSections({
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={values.escalationOnMissingInfo}
-              onChange={(e) => onChange({ escalationOnMissingInfo: e.target.checked })}
-              disabled={disabled}
-              className="h-4 w-4 rounded border-gray-300 text-primary"
-            />
-            <span>Escalate when required info cannot be found in the catalog</span>
-          </label>
+          <div className="space-y-2.5">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={values.escalationOnAngryCustomer}
+                onChange={(e) => onChange({ escalationOnAngryCustomer: e.target.checked })}
+                disabled={disabled}
+                className="h-4 w-4 rounded border-gray-300 text-primary"
+              />
+              <span>Escalate when the customer is angry or complaining</span>
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={values.escalationOnDiscountRequest}
+                onChange={(e) => onChange({ escalationOnDiscountRequest: e.target.checked })}
+                disabled={disabled}
+                className="h-4 w-4 rounded border-gray-300 text-primary"
+              />
+              <span>Escalate when the customer asks for a discount</span>
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={values.escalationOnMissingInfo}
+                onChange={(e) => onChange({ escalationOnMissingInfo: e.target.checked })}
+                disabled={disabled}
+                className="h-4 w-4 rounded border-gray-300 text-primary"
+              />
+              <span>Escalate when AI isn&apos;t confident or info is missing in catalog</span>
+            </label>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="escalation-turns">Max turns before handover (optional, 1–50)</Label>
@@ -370,6 +395,17 @@ export function AgentFormSections({
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
+              label="Reply mode"
+              value={values.replyMode}
+              options={[
+                { value: "draft", label: "Draft mode (Staff review & press Send)" },
+                { value: "auto", label: "Full auto (Send replies automatically)" },
+              ]}
+              onValueChange={(val) => onChange({ replyMode: val as AgentReplyMode })}
+              disabled={disabled}
+            />
+
+            <SelectField
               label="Response style"
               value={values.responseStyle}
               options={[
@@ -379,18 +415,18 @@ export function AgentFormSections({
               onValueChange={(val) => onChange({ responseStyle: val as ResponseStyle })}
               disabled={disabled}
             />
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="model-override">Model Override</Label>
-              <Input
-                id="model-override"
-                placeholder="Default from server (OPENAI_CHAT_MODEL)"
-                maxLength={100}
-                value={values.model}
-                onChange={(e) => onChange({ model: e.target.value })}
-                disabled={disabled}
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="model-override">Model Override</Label>
+            <Input
+              id="model-override"
+              placeholder="Default from server (OPENAI_CHAT_MODEL)"
+              maxLength={100}
+              value={values.model}
+              onChange={(e) => onChange({ model: e.target.value })}
+              disabled={disabled}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

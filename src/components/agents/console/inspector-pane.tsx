@@ -1,10 +1,18 @@
 "use client";
 
-import { AlertTriangle, Clock, ShieldAlert, Wrench, Zap } from "lucide-react";
+import { AlertTriangle, Clock, PackageCheck, ShieldAlert, Wrench, Zap } from "lucide-react";
 
 import type { ConsoleMessage, InspectorToolCall } from "@/lib/agents/console-state";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const CATALOG_DATA_TOOLS = new Set([
+  "search_products",
+  "get_product_details",
+  "get_price",
+  "check_stock",
+  "calculate_order_total",
+]);
 
 interface InspectorPaneProps {
   message: ConsoleMessage | null;
@@ -24,6 +32,7 @@ export function InspectorPane({ message }: InspectorPaneProps) {
   }
 
   const toolCalls = message.toolCalls ?? [];
+  const catalogCalls = toolCalls.filter((tc) => CATALOG_DATA_TOOLS.has(tc.name));
   const warnings = message.warnings ?? [];
   const usage = message.usage;
 
@@ -77,6 +86,26 @@ export function InspectorPane({ message }: InspectorPaneProps) {
                 </div>
               </div>
             ))}
+          </div>
+        ) : null}
+
+        {/* Product & Stock Data Used */}
+        {catalogCalls.length > 0 ? (
+          <div className="space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <PackageCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Product &amp; Stock Data Used ({catalogCalls.length})</span>
+            </div>
+            <ul className="space-y-1.5 text-xs text-muted-foreground">
+              {catalogCalls.map((tc) => (
+                <li key={tc.id} className="rounded bg-background/80 px-2.5 py-1.5 border border-border/50">
+                  <span className="font-mono font-medium text-foreground">{tc.name}</span>
+                  {tc.resultSummary ? (
+                    <p className="mt-0.5 text-[11px] leading-snug">{tc.resultSummary}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
 

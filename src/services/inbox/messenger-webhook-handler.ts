@@ -29,6 +29,7 @@ import {
   updateMessageStatusByExternalId,
 } from "@/repositories/inbox-messages";
 import { sessionRepo } from "@/repositories/agent-sessions";
+import { agentRepo } from "@/repositories/agents";
 import { listAgents } from "@/services/agents/agents";
 import { runAgentTurn, type EngineDeps } from "@/services/agents/engine";
 import { createSession, findReusableSession } from "@/services/agents/sessions";
@@ -226,25 +227,34 @@ async function handleMessage(
 
     const reply = replyText.trim();
     if (reply) {
-      const sent = await client.sendTextMessage(psid, reply);
-      await addConversationMessage(orgId, convId, {
-        direction: "outbound",
-        sender: "agent",
-        senderName: "AI Assistant",
-        type: "text",
-        text: reply,
-        status: "sent",
-        externalId: sent.messageId || null,
-      });
-      const at = new Date().toISOString();
-      await adminDb()
-        .collection(CONVERSATIONS)
-        .doc(convId)
-        .update({
-          lastMessage: { text: reply, sender: "agent", senderName: "AI Assistant", at },
-          lastActivityAt: at,
-          updatedAt: FieldValue.serverTimestamp(),
+      const assignedAgent = await agentRepo.get(orgId, agentId);
+      if (assignedAgent?.replyMode === "draft") {
+        await setNeedsReply(convId, {
+          ...humanUpdate,
+          draftReply: reply,
         });
+      } else {
+        const sent = await client.sendTextMessage(psid, reply);
+        await addConversationMessage(orgId, convId, {
+          direction: "outbound",
+          sender: "agent",
+          senderName: "AI Assistant",
+          type: "text",
+          text: reply,
+          status: "sent",
+          externalId: sent.messageId || null,
+        });
+        const at = new Date().toISOString();
+        await adminDb()
+          .collection(CONVERSATIONS)
+          .doc(convId)
+          .update({
+            draftReply: null,
+            lastMessage: { text: reply, sender: "agent", senderName: "AI Assistant", at },
+            lastActivityAt: at,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+      }
     }
   } catch (err) {
     logger.warn("messenger.webhook.ai_failed", {

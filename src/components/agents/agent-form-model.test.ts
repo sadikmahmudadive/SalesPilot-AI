@@ -132,7 +132,12 @@ describe("agent-form-model", () => {
     expect(patch.tools).toEqual(["search_products", "get_price"]);
     expect(patch.objectives).toEqual(["Obj 1", "Obj 2"]);
     expect(patch.productAccess).toEqual({ mode: "categories", categoryIds: ["cat-1"] });
-    expect(patch.escalation).toEqual({ keywords: ["help"], onMissingInfo: true });
+    expect(patch.escalation).toEqual({
+      keywords: ["help"],
+      onMissingInfo: true,
+      onAngryCustomer: true,
+      onDiscountRequest: true,
+    });
     expect(patch.limits).toEqual({
       maxTurnsPerSession: 40,
       maxToolCallsPerTurn: 4,
