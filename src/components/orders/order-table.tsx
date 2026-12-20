@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import {
+  CodRiskBadge,
   ExpiredBadge,
   OrderStatusBadge,
   PaymentStatusBadge,
@@ -62,11 +63,12 @@ export function OrderTable({ orders, now, caption }: OrderTableProps) {
               <TableCell>
                 <OrderLink order={o} />
               </TableCell>
-              <TableCell className="max-w-64 space-y-0.5 whitespace-normal">
+              <TableCell className="max-w-64 space-y-1 whitespace-normal">
                 <div className="truncate">{o.customerSnapshot.name}</div>
                 <div className="text-xs text-muted-foreground tabular-nums">
                   {o.customerSnapshot.phoneE164}
                 </div>
+                {o.codRisk ? <CodRiskBadge risk={o.codRisk} /> : null}
               </TableCell>
               <TableCell className="text-right tabular-nums">
                 {formatMoneyMinor(o.totalMinor)}
@@ -113,6 +115,7 @@ export function OrderCardList({ orders, now, caption }: OrderTableProps) {
                 <OrderStatusBadge status={o.status} />
                 {isHoldExpired(o, now) ? <ExpiredBadge /> : null}
                 <PaymentStatusBadge status={o.paymentStatus} />
+                {o.codRisk ? <CodRiskBadge risk={o.codRisk} /> : null}
               </div>
               <p className="text-xs text-muted-foreground">{formatDateTime(o.createdAt)}</p>
             </div>

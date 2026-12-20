@@ -251,3 +251,14 @@ export function useRefreshShipment(orderId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orderKeys.all }),
   });
 }
+
+export function useCheckCodRisk(orderId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ risk: Order["codRisk"] }>(`${orderPath(orderId)}/risk`, {
+        method: "POST",
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: orderKeys.all }),
+  });
+}

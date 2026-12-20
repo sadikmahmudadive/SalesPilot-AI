@@ -54,16 +54,27 @@ export async function createPaymentSession(
   const order = await orderRepo.get(link.organizationId, link.orderId);
   if (!order) throw new NotFoundError("Order not found");
 
-  if (order.status !== "confirmed") {
+  const purpose = link.purpose ?? "full";
+  const allowDraftAdvance = purpose === "delivery_advance" && order.status === "draft";
+  if (order.status !== "confirmed" && !allowDraftAdvance) {
     throw new ValidationError(
       undefined,
       `Cannot initiate payment for order in ${order.status} status`,
     );
   }
 
-  if (order.paymentStatus === "paid" || order.paymentStatus === "cod_collected") {
+  if (
+    order.paymentStatus === "paid" ||
+    order.paymentStatus === "cod_collected" ||
+    (purpose === "delivery_advance" && order.deliveryAdvancePaid)
+  ) {
     throw new ValidationError(undefined, "This order has already been paid");
   }
+
+  const payableAmountMinor =
+    purpose === "delivery_advance" && typeof link.amountMinor === "number"
+      ? link.amountMinor
+      : order.totalMinor;
 
   const account = await getGatewayAccount(link.organizationId, gatewayAccountId);
   if (!account || !account.enabled) {
@@ -90,7 +101,8 @@ export async function createPaymentSession(
     orderId: link.orderId,
     gatewayAccountId: account.id,
     gateway: account.provider,
-    expectedAmountMinor: order.totalMinor,
+    expectedAmountMinor: payableAmountMinor,
+    purpose,
     currency: "BDT",
     state: "created",
     createdAt: now,
@@ -101,7 +113,7 @@ export async function createPaymentSession(
   try {
     const session = await gateway.createSession(account, {
       tranId,
-      amountMinor: order.totalMinor,
+      amountMinor: payableAmountMinor,
       currency: "BDT",
       orderNumber: order.orderNumber,
       customer: {

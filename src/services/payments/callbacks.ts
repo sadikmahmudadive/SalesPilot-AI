@@ -154,11 +154,17 @@ export async function confirmPaymentAttempt(
 
       // Update order
       const isCancelled = order.status === "cancelled";
-      const orderPatch: Partial<Order> = {
-        paymentStatus: "paid",
-        holdExpiresAt: null,
-        updatedAt: nowIso,
-      };
+      const isDeliveryAdvance = currentAttempt.purpose === "delivery_advance";
+      const orderPatch: Partial<Order> = isDeliveryAdvance
+        ? {
+            deliveryAdvancePaid: true,
+            updatedAt: nowIso,
+          }
+        : {
+            paymentStatus: "paid",
+            holdExpiresAt: null,
+            updatedAt: nowIso,
+          };
 
       if (isCancelled) {
         // Paid after cancellation (hold expired while customer was checking out)
@@ -176,9 +182,9 @@ export async function confirmPaymentAttempt(
         id: eventRef.id,
         organizationId: order.organizationId,
         orderId: order.id,
-        type: "status_changed",
+        type: isDeliveryAdvance ? "payment_confirmed" : "status_changed",
         from: order.paymentStatus,
-        to: "paid",
+        to: isDeliveryAdvance ? order.paymentStatus : "paid",
         actor: { kind: "system", id: `gateway:${account.provider}` },
         detail: isCancelled
           ? `Paid after cancellation via ${account.label} (Txn: ${verifyResult.gatewayTxnId ?? tranId}). Stock not re-reserved.`

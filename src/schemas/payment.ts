@@ -12,6 +12,9 @@ export const PAYMENT_ATTEMPT_STATES = [
 ] as const;
 export type PaymentAttemptState = (typeof PAYMENT_ATTEMPT_STATES)[number];
 
+export const PAYMENT_LINK_PURPOSES = ["full", "delivery_advance"] as const;
+export type PaymentLinkPurpose = (typeof PAYMENT_LINK_PURPOSES)[number];
+
 export const paymentAttemptSchema = z.object({
   tranId: z.string(), // doc ID (128-bit random base32)
   organizationId: z.string(),
@@ -19,6 +22,7 @@ export const paymentAttemptSchema = z.object({
   gatewayAccountId: z.string(),
   gateway: z.enum(GATEWAY_PROVIDERS),
   expectedAmountMinor: z.number().int().min(0),
+  purpose: z.enum(PAYMENT_LINK_PURPOSES).optional(),
   currency: z.literal("BDT"),
   state: z.enum(PAYMENT_ATTEMPT_STATES),
   gatewayRef: z.string().optional(),
@@ -35,6 +39,8 @@ export const paymentLinkSchema = z.object({
   tokenHash: z.string(), // SHA-256 hex string (doc ID)
   organizationId: z.string(),
   orderId: z.string(),
+  purpose: z.enum(PAYMENT_LINK_PURPOSES).optional(),
+  amountMinor: z.number().int().min(0).optional(),
   expiresAt: z.custom<unknown>(),
   createdAt: z.custom<unknown>(),
   revokedAt: z.custom<unknown>().optional(),
@@ -65,6 +71,8 @@ export const publicPaymentViewSchema = z.object({
   deliveryChargeMinor: z.number().int().min(0),
   discountMinor: z.number().int().min(0),
   totalMinor: z.number().int().min(0),
+  purpose: z.enum(PAYMENT_LINK_PURPOSES).optional(),
+  payableAmountMinor: z.number().int().min(0).optional(),
   currency: z.literal("BDT"),
   status: z.enum(["awaiting_payment", "paid", "expired", "cancelled", "already_processed"]),
   availableGateways: z.array(
