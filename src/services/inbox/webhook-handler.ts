@@ -29,6 +29,7 @@ import {
 } from "@/repositories/inbox-messages";
 import { createCustomer } from "@/services/crm/customers";
 import { customerInputSchema } from "@/schemas/customer";
+import { agentRepo } from "@/repositories/agents";
 import { listAgents } from "@/services/agents/agents";
 import { createSession, findReusableSession } from "@/services/agents/sessions";
 import { sessionRepo } from "@/repositories/agent-sessions";
@@ -290,35 +291,58 @@ export async function processWhatsAppWebhook(
               }
 
               if (replyText.trim().length > 0) {
-                // Send outbound WhatsApp reply
-                const sendRes = await client.sendTextMessage(senderPhone, replyText.trim());
+                const assignedAgent = await agentRepo.get(orgId, agentId);
+                if (assignedAgent?.replyMode === "draft") {
+                  // Draft mode: save AI reply for staff review instead of sending automatically.
+                  const now = new Date().toISOString();
+                  await adminDb()
+                    .collection(CONVERSATIONS)
+                    .doc(conv.id)
+                    .update({
+                      status: "needs_reply",
+                      unreadCount: FieldValue.increment(1),
+                      draftReply: replyText.trim(),
+                      lastMessage: {
+                        text: msg.text.body,
+                        sender: "customer",
+                        senderName: contactName,
+                        at: now,
+                      },
+                      lastActivityAt: now,
+                      updatedAt: FieldValue.serverTimestamp(),
+                    });
+                } else {
+                  // Full auto: send outbound WhatsApp reply immediately
+                  const sendRes = await client.sendTextMessage(senderPhone, replyText.trim());
 
-                // Persist outbound agent message
-                await addConversationMessage(orgId, conv.id, {
-                  direction: "outbound",
-                  sender: "agent",
-                  senderName: "AI Assistant",
-                  type: "text",
-                  text: replyText.trim(),
-                  status: "sent",
-                  externalId: sendRes.messageId,
-                });
-
-                // Update conversation metadata
-                const now = new Date().toISOString();
-                await adminDb()
-                  .collection(CONVERSATIONS)
-                  .doc(conv.id)
-                  .update({
-                    lastMessage: {
-                      text: replyText.trim(),
-                      sender: "agent",
-                      senderName: "AI Assistant",
-                      at: now,
-                    },
-                    lastActivityAt: now,
-                    updatedAt: FieldValue.serverTimestamp(),
+                  // Persist outbound agent message
+                  await addConversationMessage(orgId, conv.id, {
+                    direction: "outbound",
+                    sender: "agent",
+                    senderName: "AI Assistant",
+                    type: "text",
+                    text: replyText.trim(),
+                    status: "sent",
+                    externalId: sendRes.messageId,
                   });
+
+                  // Update conversation metadata
+                  const now = new Date().toISOString();
+                  await adminDb()
+                    .collection(CONVERSATIONS)
+                    .doc(conv.id)
+                    .update({
+                      draftReply: null,
+                      lastMessage: {
+                        text: replyText.trim(),
+                        sender: "agent",
+                        senderName: "AI Assistant",
+                        at: now,
+                      },
+                      lastActivityAt: now,
+                      updatedAt: FieldValue.serverTimestamp(),
+                    });
+                }
               }
             } catch {
               // On AI failure, mark conversation for human attention

@@ -58,6 +58,7 @@ export const conversationSchema = z.object({
   assignedUserId: z.string().nullable(),
   status: z.enum(CONVERSATION_STATUSES),
   unreadCount: z.number().int().min(0),
+  draftReply: z.string().max(4096).nullable().optional(),
   lastMessage: lastMessageSchema.nullable(),
   lastActivityAt: z.string().datetime(),
   createdAt: z.string().datetime(),
@@ -112,12 +113,14 @@ export const updateConversationSchema = z
     assignedAgentId: clearable(
       z.string().refine(isValidIdSegment, "Invalid agent id"),
     ),
+    draftReply: z.string().max(4096).nullable().optional(),
   })
   .refine(
     (data) =>
       data.status !== undefined ||
       data.assignedUserId !== undefined ||
-      data.assignedAgentId !== undefined,
+      data.assignedAgentId !== undefined ||
+      data.draftReply !== undefined,
     "At least one field must be updated",
   );
 export type UpdateConversationInput = z.infer<typeof updateConversationSchema>;

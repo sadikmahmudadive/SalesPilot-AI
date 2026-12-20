@@ -80,6 +80,7 @@ const INPUT_KEYS = [
   "escalation",
   "limits",
   "responseStyle",
+  "replyMode",
   "model",
 ] as const;
 

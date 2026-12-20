@@ -44,6 +44,9 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number];
 export const RESPONSE_STYLES = ["concise", "detailed"] as const;
 export type ResponseStyle = (typeof RESPONSE_STYLES)[number];
 
+export const AGENT_REPLY_MODES = ["auto", "draft"] as const;
+export type AgentReplyMode = (typeof AGENT_REPLY_MODES)[number];
+
 export const TOOL_NAMES = [
   "search_products",
   "get_product_details",
@@ -173,6 +176,8 @@ const escalationSchema = z
         error: `Use at most ${MAX_ESCALATION_KEYWORDS} keywords`,
       }),
     onMissingInfo: z.boolean({ error: "Choose yes or no" }),
+    onAngryCustomer: z.boolean({ error: "Choose yes or no" }).optional(),
+    onDiscountRequest: z.boolean({ error: "Choose yes or no" }).optional(),
     maxTurnsBeforeHandover: z
       .number({ error: "Enter a whole number from 1 to 50" })
       .int({ error: "Enter a whole number from 1 to 50" })
@@ -230,6 +235,7 @@ const sharedFields = {
   escalation: escalationSchema,
   limits: limitsSchema,
   responseStyle: z.enum(RESPONSE_STYLES, { error: "Choose a response style" }),
+  replyMode: z.enum(AGENT_REPLY_MODES, { error: "Choose a reply mode" }).optional(),
 };
 
 /**
@@ -252,6 +258,7 @@ export const agentInputSchema = z
     escalation: sharedFields.escalation.default({ keywords: [], onMissingInfo: true }),
     limits: limitsWithDefaultsSchema.default({ ...DEFAULT_LIMITS }),
     responseStyle: sharedFields.responseStyle.default("concise"),
+    replyMode: sharedFields.replyMode,
     model: omitWhenBlank(modelCore, "Use 100 characters or fewer"),
   })
   .transform((v) => dropUndefined(v));
@@ -277,6 +284,7 @@ export const agentPatchSchema = z
     escalation: sharedFields.escalation,
     limits: sharedFields.limits,
     responseStyle: sharedFields.responseStyle,
+    replyMode: sharedFields.replyMode,
     model: clearable(modelCore),
   })
   .partial()

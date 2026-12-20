@@ -90,6 +90,35 @@ export function buildSystemPrompt({
       .join("\n"),
   );
 
+  // Handoff / Escalation Rules
+  const esc = agent.escalation;
+  if (esc) {
+    const handoffLines: string[] = [];
+    if (esc.onAngryCustomer !== false) {
+      handoffLines.push(
+        "- ANGRY OR UPSET CUSTOMER: If the customer sounds angry, frustrated, uses harsh language, or complains about an order/delivery, apologize calmly and call escalate_to_human immediately.",
+      );
+    }
+    if (esc.onDiscountRequest !== false) {
+      handoffLines.push(
+        '- DISCOUNT OR BARGAINING: If the customer asks for a discount, lower price, or special offer (e.g. "kom hobe?", "discount den", "last price"), do not invent a discount — politely say a team member will review and call escalate_to_human.',
+      );
+    }
+    if (esc.onMissingInfo) {
+      handoffLines.push(
+        "- LOW CONFIDENCE / MISSING INFO: If you are not confident or the catalog/tools do not have the exact answer, do not guess — call escalate_to_human.",
+      );
+    }
+    if (esc.keywords && esc.keywords.length > 0) {
+      handoffLines.push(
+        `- ESCALATION KEYWORDS: Hand off immediately via escalate_to_human if the customer mentions: ${esc.keywords.join(", ")}.`,
+      );
+    }
+    if (handoffLines.length > 0) {
+      sections.push(`HANDOFF RULES (ESCALATION):\n${handoffLines.join("\n")}`);
+    }
+  }
+
   if (channel === "messenger") sections.push(MESSENGER_RULE);
 
   return sections.join("\n\n");

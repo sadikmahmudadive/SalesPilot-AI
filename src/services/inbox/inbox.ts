@@ -220,6 +220,7 @@ export async function sendHumanMessage(
     patch.assignedUserId = ctx.uid;
   }
 
+  patch.draftReply = null;
   await convRef.update(patch);
 
   await writeAudit({
@@ -294,6 +295,10 @@ export async function updateConversation(
 
   if (patch.assignedUserId !== undefined) {
     updates.assignedUserId = patch.assignedUserId;
+  }
+
+  if (patch.draftReply !== undefined) {
+    updates.draftReply = patch.draftReply;
   }
 
   if (patch.assignedAgentId !== undefined) {

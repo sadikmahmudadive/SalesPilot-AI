@@ -1,12 +1,14 @@
 "use client";
 
-import { Bot } from "lucide-react";
+import { Bot, FlaskConical, SlidersHorizontal } from "lucide-react";
 
-import { PlaceholderCard } from "@/components/dashboard/placeholder-card";
 import { AgentForm } from "@/components/agents/agent-form";
+import { TestConsole } from "@/components/agents/console/test-console";
+import { PlaceholderCard } from "@/components/dashboard/placeholder-card";
 import { BackLink } from "@/components/shared/back-link";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAgent } from "@/hooks/use-agents";
 import { ApiError } from "@/lib/api/client";
 import { can, type Role } from "@/lib/security/permissions";
@@ -24,6 +26,7 @@ function EditorSkeleton() {
 
 export function AgentEditor({ id, role }: { id: string; role: Role }) {
   const canWrite = can(role, "agents:write");
+  const canTest = can(role, "agents:test");
   const query = useAgent(id);
   const agent = query.data;
 
@@ -60,5 +63,32 @@ export function AgentEditor({ id, role }: { id: string; role: Role }) {
     );
   }
 
-  return <AgentForm key={agent.id} agent={agent} canWrite={canWrite} role={role} />;
+  if (!canTest) {
+    return <AgentForm key={agent.id} agent={agent} canWrite={canWrite} role={role} />;
+  }
+
+  return (
+    <Tabs defaultValue="config" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabsList aria-label="Agent workspace">
+          <TabsTrigger value="config" className="gap-1.5">
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            Configuration
+          </TabsTrigger>
+          <TabsTrigger value="test" className="gap-1.5">
+            <FlaskConical className="size-3.5" aria-hidden="true" />
+            Test Chat
+          </TabsTrigger>
+        </TabsList>
+      </div>
+
+      <TabsContent value="config">
+        <AgentForm key={agent.id} agent={agent} canWrite={canWrite} role={role} />
+      </TabsContent>
+
+      <TabsContent value="test">
+        <TestConsole agentId={agent.id} role={role} />
+      </TabsContent>
+    </Tabs>
+  );
 }
